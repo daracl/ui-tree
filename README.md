@@ -543,5 +543,11 @@ document.documentElement.setAttribute('data-daracl-theme', 'dark');
 
 > 이전 버전의 `body.dark` / `.daracl-tree.dark` 클래스 방식은 지원하지 않습니다.
 
+## 보안
+
+- node `text` 는 글자 그대로 표시한다 (HTML 로 해석하지 않는다). icon · `nodeStyleClass` 는 class 로만 쓴다.
+- node id 에는 어떤 문자든 쓸 수 있다. 선택자에 넣을 때 escape 한다.
+- 점검 기록 : [REPORT-SECURITY.md](./REPORT-SECURITY.md)
+
 ## License
 Darainfo is under [MIT License](./LICENSE).

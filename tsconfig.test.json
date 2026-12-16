@@ -1,0 +1,21 @@
+{
+  // jest(ts-jest) 전용. 테스트는 Node 에서 CommonJS 로 실행한다.
+  "include": ["src/**/*.ts", "test/**/*.ts"],
+  "compilerOptions": {
+    "target": "ES2021",
+    "module": "node16",
+    "moduleResolution": "node16",
+    "strict": true,
+    "strictPropertyInitialization": false,
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "@t/*": ["src/types/*"]
+    },
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "types": ["jest", "node"]
+  }
+}

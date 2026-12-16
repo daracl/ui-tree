@@ -23,7 +23,13 @@ function _beforesend(opts: any) {
     nodeElement = opts.$rootElement;
   }
 
-  append(nodeElement, '<div class="dt-loader"><div class="dt-spinner"></div></div>');
+  // HTML 문자열을 넣지 않고 요소로 만든다.
+  const loader = document.createElement('div');
+  loader.className = 'dt-loader';
+  const spinner = document.createElement('div');
+  spinner.className = 'dt-spinner';
+  loader.appendChild(spinner);
+  append(nodeElement, loader);
 }
 
 function _completed(result: any) {

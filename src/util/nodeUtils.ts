@@ -2,6 +2,20 @@ import type { TreeNode } from '@t/TreeNode';
 import type { Tree } from '@/Tree';
 import { isBlank } from './utils';
 
+/**
+ * data-dt-id 속성 선택자.
+ * node id 는 서버 응답에서 오므로 영문 · 숫자 · _ · - 가 아닌 ASCII 문자를 모두 CSS escape(`\\` + 16진수)로 바꾼다.
+ * (따옴표 · 역슬래시 · 줄바꿈으로 선택자를 깨뜨려 예외를 내거나 다른 요소를 고르게 할 수 없다)
+ *
+ * @param {*} id node id
+ * @returns {string} 속성 선택자
+ */
+export function nodeIdSelector(id: unknown): string {
+  // eslint-disable-next-line no-control-regex
+  const value = String(id).replace(/[\u0000-\u007F]/g, (c) => (/[\w-]/.test(c) ? c : `\\${c.charCodeAt(0).toString(16)} `));
+  return `[data-dt-id="${value}"]`;
+}
+
 export default {
   /**
    * value 구하기.
@@ -16,7 +30,7 @@ export default {
   },
 
   nodeIdToElement(treeElement: Element, id: any): Element | null {
-    return treeElement.querySelector(`[data-dt-id="${id}"]`);
+    return treeElement.querySelector(nodeIdSelector(id));
   },
 
   /**
@@ -27,7 +41,7 @@ export default {
    * @returns {(Element | null)} node title element
    */
   nodeIdToNodeElement(treeElement: Element, id: any): Element | null {
-    return treeElement.querySelector(`[data-dt-id="${id}"]>.dt-node`);
+    return treeElement.querySelector(`${nodeIdSelector(id)}>.dt-node`);
   },
 
   /**
@@ -38,7 +52,7 @@ export default {
    * @returns {(Element | null)} node title element
    */
   nodeIdToNodeTitleElement(treeElement: Element, id: any): Element | null {
-    return treeElement.querySelector(`[data-dt-id="${id}"]>.dt-node>.dt-node-title`);
+    return treeElement.querySelector(`${nodeIdSelector(id)}>.dt-node>.dt-node-title`);
   },
 
   /**

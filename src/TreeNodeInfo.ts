@@ -360,13 +360,14 @@ export class TreeNodeInfo implements TreeNode {
 
     const attrs = { type: 'text', class: 'dt-input' } as any;
 
-    const editWidth = editOptions.width;
-    if (editWidth) {
-      attrs['style'] = `width:${editWidth}`;
-    }
-
     const inputElement = document.createElement('input');
     setAttribute(inputElement, attrs);
+
+    // style 속성 문자열을 만들지 않는다. (width 값으로 다른 선언을 끼워 넣을 수 없다)
+    const editWidth = editOptions.width;
+    if (editWidth) {
+      inputElement.style.width = String(editWidth);
+    }
 
     const nodeElement = nodeUtils.nodeIdToElement(this.tree.getRootElement(), this.id);
     const contElement = nodeElement?.querySelector('.dt-node-title');

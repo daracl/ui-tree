@@ -12,7 +12,7 @@ import { Search } from './plugins/Search';
 import { TreeNodeInfo } from './TreeNodeInfo';
 import { TreeNodeRenderer } from './TreeNodeRenderer';
 import { addClass, hasClass, removeClass, setAttribute } from './util/domUtils';
-import nodeUtils from './util/nodeUtils';
+import nodeUtils, { nodeIdSelector } from './util/nodeUtils';
 import { generateUUID, hasOwnProp, isBlank, isNumber, isUndefined, objectMerge } from './util/utils';
 
 declare const APP_VERSION: string;
@@ -98,25 +98,17 @@ export class Tree {
     this.orginStyleClass = containerElement.className;
 
     if (this.options.style) {
-      const style = [];
+      this.orginStyle = containerElement.getAttribute('style');
 
-      let addStyle = (this.orginStyle = containerElement.getAttribute('style')) || '';
+      // style 속성 문자열을 만들지 않고 CSSOM 으로 지정한다. (width · height 값으로 다른 선언을 끼워 넣을 수 없다)
       const width = this.options.style.width;
-      if (this.options.style.width) {
-        addStyle = addStyle.replace(/(width:).+?(;[\s]?|$)/g, '');
-
-        style.push(`width:${isNumber(width) ? `${width}px` : width};`);
+      if (width) {
+        containerElement.style.width = isNumber(width) ? `${width}px` : String(width);
       }
       const height = this.options.style.height;
       if (height) {
-        addStyle = addStyle.replace(/(height:).+?(;[\s]?|$)/g, '');
-
-        style.push(`height:${isNumber(height) ? `${height}px` : height};`);
+        containerElement.style.height = isNumber(height) ? `${height}px` : String(height);
       }
-
-      style.push(addStyle ? addStyle + (addStyle.endsWith(';') ? '' : ';') : '');
-
-      containerElement.setAttribute('style', style.join(''));
     }
 
     this.selector = selector;
@@ -210,7 +202,8 @@ export class Tree {
     this.config = {
       startPaddingLeft: this.options.enableRootNode ? this.options.style.paddingLeft : 0,
       rootDepth: this.options.enableRootNode ? 0 : 1,
-      allNode: {},
+      // 프로토타입이 없는 맵. node id / pid 가 constructor, __proto__ 같은 값이어도 Object.prototype 의 속성을 node 로 읽지 않는다.
+      allNode: Object.create(null),
       selectedNode: null,
       focusNode: null,
       isFocus: false,
@@ -426,7 +419,7 @@ export class Tree {
    * @param {TreeNode} changeNodeInfo
    */
   public changeNodeInfo = (changeNodeInfo: TreeNode) => {
-    const changeElement = this.rootElement.querySelector(`[data-dt-id="${changeNodeInfo.id}"]`);
+    const changeElement = this.rootElement.querySelector(nodeIdSelector(changeNodeInfo.id));
 
     if (changeElement) {
       const spanEle = changeElement?.querySelector('.dt-node-title > span');
@@ -456,7 +449,7 @@ export class Tree {
   };
 
   private setNodeContent(selectedNode: TreeNode) {
-    const parentElement = this.rootElement.querySelector(`[data-dt-id="${selectedNode.id}"]>.dt-node`);
+    const parentElement = this.rootElement.querySelector(`${nodeIdSelector(selectedNode.id)}>.dt-node`);
 
     if (parentElement) {
       // 아이콘 활성화 일경우 아이콘 변경.

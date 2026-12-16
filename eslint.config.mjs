@@ -8,7 +8,7 @@ export default daracl(
     html: false,
     autoImport: false,
     ignores: ['docs/**', 'docCss/**', 'public/**', 'uitest/**', 'example/**', 'style/**', 'test-results/**', '.claude/**'],
-    node: ['*.{js,mjs,cjs,ts,mts,cts}', 'tests/**'],
+    node: ['*.{js,mjs,cjs,ts,mts,cts}', 'tests/**', 'test/**', 'scripts/**'],
     // 2칸, 작은따옴표, 세미콜론
     format: {
       quotes: 'single',

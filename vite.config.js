@@ -1,7 +1,6 @@
 import path from 'path';
-import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig } from 'vite';
-import { commonConfig, createAssetFileNames } from './vite.common.js';
+import { commonConfig, createAssetFileNames, topBanner } from './vite.common.js';
 
 export default defineConfig(({ mode }) => {
   const isProd = mode === 'production';
@@ -43,22 +42,14 @@ export default defineConfig(({ mode }) => {
           '@daracl/toast',
           '@daracl/tree',
         ],
-        // plugins: isProd ? [terser()] : [],
         output: {
+          banner: topBanner,
           extend: true,
           assetFileNames: createAssetFileNames(isProd),
           globals: {
             '@daracl/core': 'Daracl',
           },
         },
-        plugins: [
-          visualizer({
-            filename: 'bundle-report.html',
-            open: true, // 자동으로 브라우저에서 보고서 열기
-            gzipSize: true,
-            brotliSize: true,
-          }),
-        ],
       },
     },
   };

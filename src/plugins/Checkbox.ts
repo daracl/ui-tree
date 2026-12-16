@@ -1,7 +1,7 @@
 import type { TreeNode } from '@t/TreeNode';
 import type { Tree } from '../Tree';
 import { eventOn } from '@/util/eventUtils';
-import nodeUtils from '@/util/nodeUtils';
+import nodeUtils, { nodeIdSelector } from '@/util/nodeUtils';
 import { CHECK_STATE } from '../constants';
 import { addClass, removeClass } from '../util/domUtils';
 
@@ -128,7 +128,7 @@ export class Checkbox {
 
     const rootElement = this.tree.getRootElement();
 
-    const ele = rootElement.querySelector(`[data-dt-id="${id}"] .dt-checkbox`);
+    const ele = rootElement.querySelector(`${nodeIdSelector(id)} .dt-checkbox`);
     const node = this.tree.config.allNode[id];
 
     if (ele) {

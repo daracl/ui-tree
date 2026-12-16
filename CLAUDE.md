@@ -66,6 +66,9 @@
 - **패키지 매니저는 pnpm** 이다(`packageManager`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`). 위 템플릿 구역의 `npm run ...` 은 `pnpm run ...` 으로 읽는다. `npm install` / `yarn` 을 쓰지 않는다. CI 는 `pnpm install --frozen-lockfile` 이므로 의존성을 바꾸면 lockfile 도 같이 갱신한다.
 - **lint / 포맷**: `pnpm lint`(ESLint + Stylelint, 공통 규칙은 `@daracl/lint-config`), 자동 수정은 `pnpm lint:fix`, 타입 검사는 `pnpm run typecheck`. Prettier 는 쓰지 않는다(`.prettierrc` 는 남아 있지만 적용되지 않는다). 포맷은 `eslint.config.mjs` 의 `format`(2칸 · 작은따옴표 · 세미콜론 · 여러 줄 끝 쉼표)을 따른다.
 - `src` 의 기존 `==` / `!=`, 안 쓰는 변수, `hasOwnProperty` 직접 호출 등은 `warn` 으로 낮춰 두었다(63건, `eslint.config.mjs` 마지막 블록). 요청 없이 일괄 정리하지 않는다. `style/` 의 6자리 색상값, `:before` 표기는 출력 CSS 를 유지하려고 규칙을 꺼 둔 것이다(`stylelint.config.mjs`).
-- **배포**: `.github/workflows/publish-npm.yml` 이 `main` 에 push 될 때 `package.json` 의 `version` 이 바뀌었으면 lint → typecheck → build 후 배포하고, `release.yml` 이 GitHub Release 를 만든다(ui-grid 와 같은 구성).
-- `pnpm test`(jest)는 스크립트만 있고 jest 와 테스트 파일이 없다. `pnpm run pwtest`(`tests/basic-tree.spec.ts`)는 5개 중 4개가 실패하는 상태다(lint 적용 전에도 같다).
+- **배포**: `.github/workflows/publish-npm.yml` 이 `main` 에 push 될 때 `package.json` 의 `version` 이 바뀌었으면 lint → typecheck → test → build 후 배포하고, `release.yml` 이 GitHub Release 를 만든다(ui-grid 와 같은 구성).
+- **테스트**: `pnpm test`(jest + ts-jest + jsdom, `test/`, 설정은 `jest.config.js` · `tsconfig.test.json`). `tests/` 는 Playwright 용이다. `pnpm run pwtest`(`tests/basic-tree.spec.ts`)는 5개 중 4개가 실패하는 상태다(lint 적용 전에도 같다).
+- **보안 규칙**: node text 는 `textContent`, class 는 `className` 으로만 넣고 HTML 문자열을 DOM 유틸(`append` 등)에 넘기지 않는다. `data-dt-id` 선택자는 `nodeIdSelector(id)` 로만 만든다(node id 는 서버 값). inline style 은 문자열을 만들지 않고 `element.style.*` 로 지정한다. `config.allNode` 는 프로토타입 없는 맵(`Object.create(null)`)이다. `test/security.test.ts` 가 검사한다. 점검 기록은 `REPORT-SECURITY.md` (`docs/` 는 typedoc 생성물이라 쓰지 않는다).
+- **의존성**: 런타임 `dependencies` 는 `@daracl/ui-style` 만, `@daracl/core` 는 peerDependency. 빌드 · lint 도구를 `dependencies` 에 넣지 않는다. 빌드 파일 복사는 `scripts/build-files.mjs` 가 한다 (cpx · rimraf 를 쓰지 않는다).
+- **워크플로**: `ci.yml`(검증, 배포 안 함) · `publish-npm.yml` · `release.yml`.
 <!-- ui-common-harness:custom-end -->
