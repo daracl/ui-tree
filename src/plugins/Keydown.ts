@@ -1,6 +1,6 @@
-import { KeydownOptions } from '@t/Options';
-import { Tree } from '../Tree';
-import { TreeNode } from '@t/TreeNode';
+import type { KeydownOptions } from '@t/Options';
+import type { TreeNode } from '@t/TreeNode';
+import type { Tree } from '../Tree';
 import { eventOff, eventOn, getEventKey } from '@/util/eventUtils';
 
 import nodeUtils from '@/util/nodeUtils';
@@ -208,7 +208,7 @@ function findNextNode(focusNode: TreeNode, tree: Tree, firstFlag: boolean): Tree
     }
     const childNodes = parentNode.childNodes;
 
-    let focusNodeIdx = nodeUtils.getNodeIdx(childNodes, focusNode.id);
+    const focusNodeIdx = nodeUtils.getNodeIdx(childNodes, focusNode.id);
     const maxChildIdx = parentNode.getChildLength() - 1;
 
     if (maxChildIdx > focusNodeIdx) {
@@ -218,7 +218,5 @@ function findNextNode(focusNode: TreeNode, tree: Tree, firstFlag: boolean): Tree
     if (maxChildIdx == focusNodeIdx) {
       return findNextNode(parentNode, tree, false);
     }
-
-    return;
   }
 }

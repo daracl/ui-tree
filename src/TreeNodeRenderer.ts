@@ -1,9 +1,9 @@
-import { TreeNode } from '@t/TreeNode';
+import type { Options } from '@t/Options';
 
-import { Tree } from './Tree';
+import type { TreeNode } from '@t/TreeNode';
+import type { Tree } from './Tree';
 import nodeUtils from './util/nodeUtils';
 import { isString } from './util/utils';
-import { Options } from '@t/Options';
 /**
  *TreeNodeRenderer
  *
@@ -43,7 +43,7 @@ export class TreeNodeRenderer {
    */
   public createNodeElement(renderNode: TreeNode, style: string, openFlag: boolean, rootFlag?: boolean): HTMLElement {
     const liElement = document.createElement('li');
-    liElement.setAttribute('data-dt-id', renderNode.id + '');
+    liElement.setAttribute('data-dt-id', `${renderNode.id}`);
     if (openFlag) liElement.className = 'dt-open';
 
     const nodeElement = document.createElement('div');
@@ -78,7 +78,7 @@ export class TreeNodeRenderer {
   public getNodeRender(node: TreeNode): DocumentFragment {
     const nodeFragmentElement = document.createDocumentFragment();
 
-    let childNodes = node?.childNodes ?? this.tree.config.rootNode.childNodes;
+    const childNodes = node?.childNodes ?? this.tree.config.rootNode.childNodes;
 
     const childLength = childNodes.length;
 
@@ -86,10 +86,10 @@ export class TreeNodeRenderer {
 
     if (childLength < 1) return nodeFragmentElement;
 
-    let stylePaddingLeft = childLength > 0 ? nodeUtils.textContentPadding(childNodes[0].depth, this.tree) : 0;
+    const stylePaddingLeft = childLength > 0 ? nodeUtils.textContentPadding(childNodes[0].depth, this.tree) : 0;
 
     for (let i = 0; i < childLength; i++) {
-      let childNode = childNodes[i];
+      const childNode = childNodes[i];
 
       const childNodeLength = childNode.getChildLength();
 
@@ -157,13 +157,13 @@ export class TreeNodeRenderer {
       if (!isString(addNodeStyleClass)) {
         addNodeStyleClass = '';
       } else {
-        addNodeStyleClass = ' ' + addNodeStyleClass.trim();
+        addNodeStyleClass = ` ${addNodeStyleClass.trim()}`;
       }
     }
 
     // title element
     const nodeTitleElement = document.createElement('span');
-    nodeTitleElement.className = 'dt-node-title' + addNodeStyleClass;
+    nodeTitleElement.className = `dt-node-title${addNodeStyleClass}`;
 
     // node icon
     if (this.enableIcon) {

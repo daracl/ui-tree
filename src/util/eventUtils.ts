@@ -158,7 +158,7 @@ export function $querySelector(el: Element | string | NodeList | Document | Elem
 
   const reval: Element[] = [];
 
-  for (let node of nodeList) {
+  for (const node of nodeList) {
     reval.push(node as Element);
   }
 
@@ -170,7 +170,7 @@ export function $querySelector(el: Element | string | NodeList | Document | Elem
  */
 export function allEventOff() {
   for (const [element, events] of EVENT_HANDLER_MAP) {
-    for (let event in events) {
+    for (const event in events) {
       eventOff(element, event);
     }
   }

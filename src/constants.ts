@@ -5,7 +5,7 @@ export const CHECK_STATE = {
   INDETERMINATE: 3,
 } as const;
 
-//move position
+// move position
 export const MOVE_POSITION = {
   PREV: 'prev',
   CHILD: 'child',

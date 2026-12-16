@@ -1,12 +1,12 @@
-import { SearchOptions } from '@t/Options';
-import { Tree } from '../Tree';
-import { TreeNode } from '@t/TreeNode';
+import type { SearchOptions } from '@t/Options';
+import type { TreeNode } from '@t/TreeNode';
+import type { Tree } from '../Tree';
 
-import nodeUtils from '@/util/nodeUtils';
-import { isFunction, objectMerge } from '@/util/utils';
-import { escapeRegExp, findText, normalizeText } from '@/util/searchUtil';
+import type { SearchCallback } from '../types/Options';
 import { addClass, removeClass } from '@/util/domUtils';
-import { SearchCallback } from '../types/Options';
+import nodeUtils from '@/util/nodeUtils';
+import { escapeRegExp, findText, normalizeText } from '@/util/searchUtil';
+import { isFunction, objectMerge } from '@/util/utils';
 
 // default option
 const SEARCH_DEFAULT_OPTIONS = {};
@@ -77,7 +77,7 @@ export class Search {
   }
 
   private defaultSearch(mainTree: Tree, searchText: string, startNode: TreeNode) {
-    let searchResult: TreeNode[] = [];
+    const searchResult: TreeNode[] = [];
     // 공백만 있는 검색어 제거
     const cleanedText = (searchText ?? '').trim();
     if (!cleanedText) return searchResult;
@@ -114,7 +114,7 @@ function customNodeSearch(
     }
 
     if (childNodes && childNodes.length > 0) {
-      for (let treeNode of childNodes) {
+      for (const treeNode of childNodes) {
         customNodeSearch(treeNode, searchText, searchResult, searchCallback);
       }
     }
@@ -136,7 +136,7 @@ function nodeSearch(node: TreeNode, searchText: RegExp, searchResult: TreeNode[]
     }
 
     if (childNodes && childNodes.length > 0) {
-      for (let treeNode of childNodes) {
+      for (const treeNode of childNodes) {
         nodeSearch(treeNode, searchText, searchResult);
       }
     }

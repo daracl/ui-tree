@@ -16,7 +16,7 @@ export function ajax(url: any, ajaxOpts: any) {
 
   if (window['fetch']) {
     const options = {
-      method: method,
+      method,
       headers: headers || {},
     } as any;
 
@@ -26,7 +26,7 @@ export function ajax(url: any, ajaxOpts: any) {
 
     return fetch(url, options)
       .then((response) => {
-        completed({ status: 'success', options: ajaxOpts, response: response });
+        completed({ status: 'success', options: ajaxOpts, response });
 
         if (!response.ok) {
           throw new Error('server response error');
@@ -55,7 +55,7 @@ export function ajax(url: any, ajaxOpts: any) {
           const responseData = JSON.parse(xhr.responseText);
           resolve(responseData);
         } else {
-          reject(new Error('XMLHttpRequest error : ' + xhr.status));
+          reject(new Error(`XMLHttpRequest error : ${xhr.status}`));
         }
       };
       xhr.onerror = function () {

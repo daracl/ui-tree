@@ -1,7 +1,7 @@
+import type { Tree } from '../Tree';
 import { addClass, isInputField, removeClass } from '@/util/domUtils';
-import nodeUtils from '@/util/nodeUtils';
-import { Tree } from '../Tree';
 import { eventOff, eventOn, getEventPosition } from '@/util/eventUtils';
+import nodeUtils from '@/util/nodeUtils';
 
 /**
  * 접기 펼치기 클릭 이벤트
@@ -60,7 +60,7 @@ export function expanderClick(treeContext: Tree, el: Element | string | NodeList
 export function textClick(treeContext: Tree, el: Element | string | NodeList) {
   let clickCount = 0;
   let clickTimer: any;
-  let clickDelay = 300;
+  const clickDelay = 300;
   let clickNode: any = {};
   const resetClick = () => {
     clickCount = 0;

@@ -1,9 +1,9 @@
-import Checkbox from '@/plugins/Checkbox';
-import Dnd from '@/plugins/Dnd';
-import Keydown from '@/plugins/Keydown';
-import { TreeNode } from './TreeNode';
-import Request from '@/plugins/Request';
-import { Search } from '@/plugins/Search';
+import type { TreeNode } from './TreeNode';
+import type Checkbox from '@/plugins/Checkbox';
+import type Dnd from '@/plugins/Dnd';
+import type Keydown from '@/plugins/Keydown';
+import type Request from '@/plugins/Request';
+import type { Search } from '@/plugins/Search';
 
 export interface OptionCallback {
   (...params: any[]): any;

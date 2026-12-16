@@ -1,5 +1,5 @@
-import { TreeNode } from '@t/TreeNode';
-import { Tree } from '@/Tree';
+import type { TreeNode } from '@t/TreeNode';
+import type { Tree } from '@/Tree';
 import { isBlank } from './utils';
 
 export default {
@@ -105,7 +105,7 @@ export default {
    * @returns {string} icon
    */
   getIcon(node: TreeNode): string {
-    let icon = node.icon;
+    const icon = node.icon;
 
     if (isBlank(icon)) {
       return this.isFolder(node) ? 'dt-folder' : 'dt-file';

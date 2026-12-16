@@ -1,19 +1,19 @@
-import { Options } from '@t/Options';
-import { ConfigInfo } from '@t/ConfigInfo';
+import type { ConfigInfo } from '@t/ConfigInfo';
+import type { Options } from '@t/Options';
+import type { TreeNode } from '@t/TreeNode';
 import { isArray } from '@daracl/core';
-import { generateUUID, hasOwnProp, isBlank, isNumber, isString, isUndefined, objectMerge } from './util/utils';
-import { expanderClick, textClick } from './event/initEvents';
-import { addClass, hasClass, removeClass, setAttribute } from './util/domUtils';
-import { TreeNode } from '@t/TreeNode';
-import { Checkbox } from './plugins/Checkbox';
 import { CHECK_STATE, DEFAULT_ROOT_NODE_ID } from './constants';
-import { TreeNodeInfo } from './TreeNodeInfo';
-import nodeUtils from './util/nodeUtils';
+import { expanderClick, textClick } from './event/initEvents';
+import { Checkbox } from './plugins/Checkbox';
 import { Dnd } from './plugins/Dnd';
 import { Keydown } from './plugins/Keydown';
 import { Request } from './plugins/Request';
 import { Search } from './plugins/Search';
+import { TreeNodeInfo } from './TreeNodeInfo';
 import { TreeNodeRenderer } from './TreeNodeRenderer';
+import { addClass, hasClass, removeClass, setAttribute } from './util/domUtils';
+import nodeUtils from './util/nodeUtils';
+import { generateUUID, hasOwnProp, isBlank, isNumber, isUndefined, objectMerge } from './util/utils';
 
 declare const APP_VERSION: string;
 
@@ -83,7 +83,7 @@ export class Tree {
 
   public config: ConfigInfo;
 
-  private isInit:boolean = false; 
+  private isInit: boolean = false;
 
   private treeNodeRenderer: TreeNodeRenderer;
 
@@ -98,20 +98,20 @@ export class Tree {
     this.orginStyleClass = containerElement.className;
 
     if (this.options.style) {
-      let style = [];
+      const style = [];
 
       let addStyle = (this.orginStyle = containerElement.getAttribute('style')) || '';
       const width = this.options.style.width;
       if (this.options.style.width) {
         addStyle = addStyle.replace(/(width:).+?(;[\s]?|$)/g, '');
 
-        style.push(`width:${isNumber(width) ? width + 'px' : width};`);
+        style.push(`width:${isNumber(width) ? `${width}px` : width};`);
       }
       const height = this.options.style.height;
       if (height) {
         addStyle = addStyle.replace(/(height:).+?(;[\s]?|$)/g, '');
 
-        style.push(`height:${isNumber(height) ? height + 'px' : height};`);
+        style.push(`height:${isNumber(height) ? `${height}px` : height};`);
       }
 
       style.push(addStyle ? addStyle + (addStyle.endsWith(';') ? '' : ';') : '');
@@ -284,7 +284,7 @@ export class Tree {
    * @param options {Object} add options
    */
   public addNode(nodeItem: any[] | any, parentId?: any, options?: any) {
-    let nodeArr = isArray(nodeItem) ? [...nodeItem] : [nodeItem];
+    const nodeArr = isArray(nodeItem) ? [...nodeItem] : [nodeItem];
 
     const rootNodeId = this.config.rootNode.id;
     for (const node of nodeArr) {
@@ -302,9 +302,9 @@ export class Tree {
     nodeInfo['_cud'] = 'C';
 
     nodeInfo[this.options.itemKey.pid] =
-      nodeInfo.pid ??
-      nodeInfo[this.options.itemKey.pid] ??
-      (this.config.selectedNode ? this.config.selectedNode.id : this.config.rootNode.id);
+      nodeInfo.pid
+      ?? nodeInfo[this.options.itemKey.pid]
+      ?? (this.config.selectedNode ? this.config.selectedNode.id : this.config.rootNode.id);
 
     nodeInfo[this.options.itemKey.id] = nodeInfo.id ?? nodeInfo[this.options.itemKey.id] ?? generateUUID();
 
@@ -314,13 +314,12 @@ export class Tree {
 
     this.config.request.create(nodeInfo);
 
-    return nodeInfo; 
+    return nodeInfo;
   }
 
   private treeGrid(node: any, parentId?: any) {
     const pid = parentId ?? node[this.options.itemKey.pid];
     const id = node[this.options.itemKey.id];
-
 
     if (this.config.rootNode.id === id) {
       this.config.rootNode.text = node[this.options.itemKey.text];
@@ -368,7 +367,7 @@ export class Tree {
     let renderNode: TreeNode;
 
     if (id === this.config.rootNode.id && !this.isInit) {
-      this.isInit = true; 
+      this.isInit = true;
       renderNode = this.config.rootNode;
 
       const liElement = this.treeNodeRenderer.createNodeElement(
@@ -396,7 +395,7 @@ export class Tree {
 
       if (!renderNodeElement) return;
 
-      let childNodeElemnt = renderNodeElement.querySelector(`:scope>.dt-children`);
+      const childNodeElemnt = renderNodeElement.querySelector(':scope>.dt-children');
 
       const nodeElement = this.treeNodeRenderer.getNodeRender(renderNode);
       // dt-children없을때 생성하고 추가
@@ -499,7 +498,7 @@ export class Tree {
 
   public getNodeList = (id: string | number, options: any): TreeNode[] => {
     const nodeId = id ?? this.config.rootNode.id;
-    
+
     const nodeInfo = this.config.allNode[nodeId];
 
     const result: TreeNode[] = [];
@@ -529,7 +528,7 @@ export class Tree {
       result.push(pickKeys(node));
 
       if (node.childNodes && node.childNodes.length > 0) {
-        for (let childNode of node.childNodes) {
+        for (const childNode of node.childNodes) {
           traverse(childNode);
         }
       }
@@ -576,7 +575,7 @@ export class Tree {
 
     let pid = node.pid;
     for (let depth = node.depth; depth > 0; depth--) {
-      let pNode = this.config.allNode[pid];
+      const pNode = this.config.allNode[pid];
       if (pNode && !pNode.isOpen) {
         pNode.open();
         pid = pNode.pid;
@@ -636,7 +635,7 @@ export class Tree {
     const selectNodeList = this.rootElement.querySelectorAll('.dt-selected');
     if (selectNodeList) {
       const result: TreeNode[] = [];
-      for (let node of selectNodeList) {
+      for (const node of selectNodeList) {
         result.push(nodeUtils.elementToTreeNode(node, this));
       }
       return result;
@@ -734,7 +733,7 @@ function nodeCount(node: TreeNode): number {
     const childNodes = node.childNodes;
     if (childNodes && childNodes.length > 0) {
       let childNodeCount = childNodes.length;
-      for (let treeNode of childNodes) {
+      for (const treeNode of childNodes) {
         childNodeCount = childNodeCount + nodeCount(treeNode);
       }
       return childNodeCount;

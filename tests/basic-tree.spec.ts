@@ -1,9 +1,10 @@
-import { test, expect, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 test.describe('ui-tree component', () => {
   // 트리 페이지로 이동
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');  // 경로는 앱 설정에 맞게 변경
+    await page.goto('/'); // 경로는 앱 설정에 맞게 변경
   });
 
   // helper: 노드 요소 가져오기
@@ -30,7 +31,7 @@ test.describe('ui-tree component', () => {
     const node = await getNodeElement(page, '0');
 
     // 이 노드가 collapsed 상태면 expand 버튼이 있을 것
-    const toggle = node.locator('>.dt-node>.dt-expander');  
+    const toggle = node.locator('>.dt-node>.dt-expander');
     // 또는 toggle 버튼 selector는 실제 코드 확인 필요
 
     // 클릭해서 확장
@@ -39,7 +40,7 @@ test.describe('ui-tree component', () => {
     const grandChild = await getNodeElement(page, '1');
 
     await expect(grandChild).toBeVisible();
-  
+
     // 다시 클릭해서 접기
     await toggle.click();
     await expect(grandChild).not.toBeVisible();
@@ -53,13 +54,13 @@ test.describe('ui-tree component', () => {
     // 토글해서 체크
     await checkbox.click();
 
-    let classes = await checkbox.getAttribute("class");
+    let classes = await checkbox.getAttribute('class');
 
     expect(classes?.split(' ')).toContain('dt-checked');
     // 다시 클릭해서 체크 해제
     await checkbox.click();
 
-    classes = await checkbox.getAttribute("class");
+    classes = await checkbox.getAttribute('class');
 
     expect(classes?.split(' ')).not.toContain('dt-checked');
   });
@@ -86,5 +87,4 @@ test.describe('ui-tree component', () => {
     // 아래는 예시:
     await expect(nodeTitle).toHaveClass(/dt-edit/);
   });
-
 });

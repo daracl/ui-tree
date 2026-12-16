@@ -1,12 +1,12 @@
-import { addClass, hasClass, removeClass, setAttribute } from './util/domUtils';
-import { TreeNode } from '@t/TreeNode';
+import type { EditOptions } from '@t/Options';
+import type { TreeNode } from '@t/TreeNode';
 
-import { Tree } from './Tree';
-import nodeUtils from './util/nodeUtils';
+import type { Tree } from './Tree';
 import { MOVE_POSITION } from './constants';
-import { isBlank } from './util/utils';
-import { EditOptions } from '@t/Options';
+import { addClass, hasClass, removeClass, setAttribute } from './util/domUtils';
 import { eventOff, eventOn, getEventKey } from './util/eventUtils';
+import nodeUtils from './util/nodeUtils';
+import { isBlank } from './util/utils';
 
 /**
  *TreeNodeInfo
@@ -45,8 +45,8 @@ export class TreeNodeInfo implements TreeNode {
   constructor(item: any, parentId: any, tree: Tree) {
     this.tree = tree;
 
-    const cfg = tree.config; 
-    const opts = tree.options; 
+    const cfg = tree.config;
+    const opts = tree.options;
     const itemKey = opts.itemKey;
 
     this.id = item[itemKey.id];
@@ -200,6 +200,7 @@ export class TreeNodeInfo implements TreeNode {
       depth: this.depth,
     };
   }
+
   private removeElement() {
     nodeUtils.nodeIdToElement(this.tree.getRootElement(), this.id)?.remove();
 
@@ -231,7 +232,7 @@ export class TreeNodeInfo implements TreeNode {
     switch (position) {
       case MOVE_POSITION.PREV:
       case MOVE_POSITION.NEXT: {
-        let moveNodeInfo = allNode[allNode[moveNodeId].pid]; // parent node
+        const moveNodeInfo = allNode[allNode[moveNodeId].pid]; // parent node
         childNodes = moveNodeInfo.childNodes;
 
         this.pid = moveNodeInfo.id;
@@ -357,7 +358,7 @@ export class TreeNodeInfo implements TreeNode {
 
     this.isEdit = true;
 
-    let attrs = { type: 'text', class: 'dt-input' } as any;
+    const attrs = { type: 'text', class: 'dt-input' } as any;
 
     const editWidth = editOptions.width;
     if (editWidth) {
@@ -381,14 +382,13 @@ export class TreeNodeInfo implements TreeNode {
 
         if (key == 'enter') {
           inputElement.blur();
-          return;
         }
       });
 
       eventOn(inputElement, 'blur', (e: Event) => {
         let changeText = inputElement.value;
         if (editOptions.after) {
-          const afterVal = editOptions.after({ item: this, orginText: orginText, text: changeText });
+          const afterVal = editOptions.after({ item: this, orginText, text: changeText });
           if (afterVal === false) {
             setTimeout(function () {
               inputElement.focus();
@@ -504,9 +504,9 @@ export class TreeNodeInfo implements TreeNode {
   public getParentNodes(): TreeNode[] {
     let pid = this.pid;
 
-    let parentNodes = [];
+    const parentNodes = [];
     for (let depth = this.depth; depth > 0; depth--) {
-      let pNode = this.tree.config.allNode[pid];
+      const pNode = this.tree.config.allNode[pid];
       if (!pNode) break;
       parentNodes.push(pNode);
       pid = pNode.pid;
@@ -526,7 +526,7 @@ function setScrollTop(mainElement: HTMLElement, nodeElement: Element | null) {
   if (!nodeElement) return;
   // Defer measurements to rAF to avoid forcing layout synchronously
   requestAnimationFrame(() => {
-    //nodeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // nodeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
     const containerRect = mainElement.getBoundingClientRect();
     const nodeRect = (nodeElement as HTMLElement).getBoundingClientRect();

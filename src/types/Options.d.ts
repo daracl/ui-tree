@@ -1,4 +1,4 @@
-import { TreeNode } from './TreeNode';
+import type { TreeNode } from './TreeNode';
 
 export interface OptionCallback {
   (...params: any[]): any;
@@ -87,11 +87,11 @@ export interface Plugins {
     url:
       | string
       | {
-          create: ''; // 생성시 url
-          search: ''; // 목록 url
-          modify: ''; // 수정 url
-          delete: ''; // 삭제 url
-        };
+        create: ''; // 생성시 url
+        search: ''; // 목록 url
+        modify: ''; // 수정 url
+        delete: ''; // 삭제 url
+      };
     headers: any; // header 값
     success: OptionCallback; // success 메소드
     error: OptionCallback; // 에러 콜백 메소드

@@ -1,0 +1,114 @@
+name: Publish to npm
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.version.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          # 의존성을 설치하지 않는 job 이라 패키지 관리자 캐시를 쓰지 않는다
+          package-manager-cache: false
+      - name: Compare package versions with the previous commit
+        id: version
+        shell: bash
+        run: |
+          node <<'NODE'
+          const { execFileSync } = require('node:child_process');
+          const { appendFileSync, readFileSync } = require('node:fs');
+          const current = JSON.parse(readFileSync('package.json', 'utf8')).version;
+          const parents = execFileSync('git', ['rev-list', '--parents', '-n', '1', 'HEAD'], { encoding: 'utf8' }).trim().split(/\s+/);
+          if (parents.length === 1) {
+            console.log('No previous commit; skipping publication.');
+            appendFileSync(process.env.GITHUB_OUTPUT, 'changed=false\n');
+          } else {
+            const previous = JSON.parse(execFileSync('git', ['show', 'HEAD^:package.json'], { encoding: 'utf8' })).version;
+            if (typeof current !== 'string' || typeof previous !== 'string') {
+              throw new Error('package.json must contain a version string.');
+            }
+            const changed = current !== previous;
+            console.log(`Version: ${previous} -> ${current}; ${changed ? 'publish' : 'skip'}`);
+            appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\n`);
+          }
+          NODE
+
+  publish:
+    needs: version
+    if: needs.version.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      # 기본값은 OIDC. 호환되지 않는 환경에서만 저장소 변수를 token으로 설정한다.
+      NPM_AUTH_MODE: ${{ vars.NPM_AUTH_MODE || 'oidc' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      # Node 를 먼저 준비하고 pnpm 을 설치한다(pnpm/action-setup v6 권장 순서).
+      # setup-node 의 cache: pnpm 은 실행 시점에 PATH 에서 pnpm 을 찾다가 실패하므로 쓰지 않고,
+      # pnpm store 캐시는 pnpm/action-setup 의 cache 로 한다.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      # pnpm 버전은 package.json 의 packageManager 를 따른다
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
+      - name: Validate authentication mode
+        shell: bash
+        run: |
+          case "$NPM_AUTH_MODE" in
+            oidc|token) ;;
+            *) echo 'NPM_AUTH_MODE must be oidc or token.' >&2; exit 1 ;;
+          esac
+      - name: Set up package managers
+        # npm 은 배포(Trusted Publishing) 에만 쓴다
+        run: |
+          npm install --global npm@11
+          node --version
+          npm --version
+          pnpm --version
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm lint
+      - name: Type check
+        run: pnpm run typecheck
+      - name: Build
+        run: pnpm run build
+      - name: Publish with Trusted Publishing
+        if: env.NPM_AUTH_MODE == 'oidc'
+        # prepublishOnly의 중복 빌드를 생략한다. 위에서 테스트와 빌드를 완료했다.
+        run: npm publish --access public --ignore-scripts
+      - name: Publish with npm token
+        if: env.NPM_AUTH_MODE == 'token'
+        shell: bash
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo 'NPM_TOKEN secret is required for token authentication.' >&2
+            exit 1
+          fi
+          printf '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}\n' > "$RUNNER_TEMP/npm-publish.npmrc"
+          NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/npm-publish.npmrc" npm publish --access public --ignore-scripts

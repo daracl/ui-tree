@@ -1,9 +1,9 @@
-import nodeUtils from '@/util/nodeUtils';
-import { Tree } from '../Tree';
-import { addClass, removeClass } from '../util/domUtils';
-import { TreeNode } from '@t/TreeNode';
-import { CHECK_STATE } from '../constants';
+import type { TreeNode } from '@t/TreeNode';
+import type { Tree } from '../Tree';
 import { eventOn } from '@/util/eventUtils';
+import nodeUtils from '@/util/nodeUtils';
+import { CHECK_STATE } from '../constants';
+import { addClass, removeClass } from '../util/domUtils';
 
 /**
  * tree node Checkbox
@@ -110,7 +110,7 @@ export class Checkbox {
     this.setCheckBox(node.id, state);
 
     if (node.childNodes.length > 0) {
-      for (let childNode of node.childNodes) {
+      for (const childNode of node.childNodes) {
         this.childCheck(childNode, state);
       }
     }
@@ -145,7 +145,6 @@ export class Checkbox {
           addClass(ele, 'dt-indeterminate');
           break;
         default:
-          return;
       }
     }
   }
@@ -153,7 +152,7 @@ export class Checkbox {
   public getCheckValues() {
     if (!this.tree.config.isCheckbox) return [];
 
-    let checkNodeValues = [] as TreeNode[];
+    const checkNodeValues = [] as TreeNode[];
 
     for (const node of this.tree.config.rootNode.childNodes) {
       _getCheckValue(checkNodeValues, node);

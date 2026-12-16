@@ -1,11 +1,11 @@
-import nodeUtils from '@/util/nodeUtils';
-import { Tree } from '../Tree';
-import { addClass, getWinScrollTop, removeClass, setAttribute } from '../util/domUtils';
-import { TreeNode } from '@t/TreeNode';
+import type { DndOptions } from '@t/Options';
+import type { TreeNode } from '@t/TreeNode';
+import type { Tree } from '../Tree';
 import { MOVE_POSITION } from '@/constants';
 import { eventOff, eventOn, getEventPosition } from '@/util/eventUtils';
+import nodeUtils from '@/util/nodeUtils';
 import { objectMerge } from '@/util/utils';
-import { DndOptions } from '@t/Options';
+import { addClass, getWinScrollTop, removeClass, setAttribute } from '../util/domUtils';
 
 // dnd default option
 const DND_DEFAULT_OPTIONS = {
@@ -127,8 +127,8 @@ export class Dnd {
           return false;
         });
 
-        //e.preventDefault();
-        //e.stopImmediatePropagation();
+        // e.preventDefault();
+        // e.stopImmediatePropagation();
       },
       '.dt-node',
     );
@@ -218,11 +218,11 @@ export class Dnd {
    */
   private mousemove(e: Event) {
     const evtPos = getEventPosition(e);
-    const moveX = evtPos.x + this.helperLeft; //+ this.tree.mainElement.offsetLeft;
-    const moveY = evtPos.y + this.helperTop; //+ this.tree.mainElement.offsetTop;
+    const moveX = evtPos.x + this.helperLeft; // + this.tree.mainElement.offsetLeft;
+    const moveY = evtPos.y + this.helperTop; // + this.tree.mainElement.offsetTop;
 
-    this.dragHelper.style.top = moveY + 'px';
-    this.dragHelper.style.left = moveX + 'px';
+    this.dragHelper.style.top = `${moveY}px`;
+    this.dragHelper.style.left = `${moveX}px`;
 
     const selectNodes = this.selectNodes;
     const enterNode = this.enterNode;
@@ -248,13 +248,13 @@ export class Dnd {
 
     if (this.overElementTop + this.lineViewHeight >= evtPos.y) {
       if (this.dragPostion != MOVE_POSITION.PREV) {
-        this.helperLine.style.top = this.overElementOffsetTop + 'px';
+        this.helperLine.style.top = `${this.overElementOffsetTop}px`;
 
         this.setDragHelper(MOVE_POSITION.PREV);
       }
     } else if (this.overElementTop + this.nodeHeight - this.lineViewHeight <= evtPos.y) {
       if (this.dragPostion != MOVE_POSITION.NEXT) {
-        this.helperLine.style.top = this.overElementOffsetTop + this.nodeHeight + 'px';
+        this.helperLine.style.top = `${this.overElementOffsetTop + this.nodeHeight}px`;
         this.setDragHelper(MOVE_POSITION.NEXT);
       }
     } else {
@@ -273,7 +273,7 @@ export class Dnd {
       let checkNode;
 
       for (let i = 0; i < childNode.length; i++) {
-        let item = childNode[i];
+        const item = childNode[i];
         if (item.id === this.enterNode.id) {
           if (position === MOVE_POSITION.PREV) {
             checkNode = childNode[i - 1];
@@ -295,7 +295,7 @@ export class Dnd {
     } else {
       isChild = true;
 
-      //console.log('position: ', this.enterNode.id, this.dragNode.pid)
+      // console.log('position: ', this.enterNode.id, this.dragNode.pid)
 
       if (this.enterNode.id === this.dragNode.pid) {
         this.dragPostion = MOVE_POSITION.IGNORE;
@@ -339,13 +339,13 @@ export class Dnd {
 
     const dropNodeId = dropNode.id;
 
-    //for (let i = this.selectNodes.length - 1; i >= 0; i--) {
+    // for (let i = this.selectNodes.length - 1; i >= 0; i--) {
     for (let i = 0; i < this.selectNodes.length; i++) {
       const selectNode = this.selectNodes[i];
       selectNode.move(position, dropNodeId);
     }
 
-    //dragNode.move(position, dropNode.id)
+    // dragNode.move(position, dropNode.id)
     this.setNotAllowed();
   }
 

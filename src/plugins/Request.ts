@@ -1,5 +1,5 @@
-import { Tree } from '../Tree';
-import { TreeNode } from '@t/TreeNode';
+import type { TreeNode } from '@t/TreeNode';
+import type { Tree } from '../Tree';
 import { ajax } from '@/util/ajaxUtils';
 import { append } from '@/util/domUtils';
 import nodeUtils from '@/util/nodeUtils';

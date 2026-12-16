@@ -84,7 +84,7 @@ export function getHashCode(str: string) {
   let hash = 0;
   if (str.length == 0) return hash;
   for (let i = 0; i < str.length; i++) {
-    let tmpChar = str.charCodeAt(i);
+    const tmpChar = str.charCodeAt(i);
     hash = (hash << 5) - hash + tmpChar;
     hash = hash & hash;
   }
@@ -96,7 +96,7 @@ export function objectMerge(...value: any[]): any {
     src,
     p;
 
-  let args = value;
+  const args = value;
 
   while (args.length > 0) {
     src = args.splice(0, 1)[0];

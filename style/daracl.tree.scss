@@ -44,15 +44,15 @@
   }
 
   ul.dt-root {
-    padding: 0px;
-    margin: 0px;
+    padding: 0;
+    margin: 0;
     outline: none;
   }
 
   li[data-dt-id] {
     list-style-type: none;
-    margin: 0px;
-    padding: 0px;
+    margin: 0;
+    padding: 0;
   }
 
   .dt-icon {
@@ -82,8 +82,8 @@
 
   .dt-children {
     display: none;
-    padding: 0px;
-    margin: 0px;
+    padding: 0;
+    margin: 0;
   }
 
   .dt-loader {
@@ -91,7 +91,7 @@
     cursor: wait;
     position: absolute;
     z-index: 1;
-    top: 0px;
+    top: 0;
 
     .dt-spinner {
       width: 21px;
@@ -162,7 +162,7 @@
       color: themes.themed(font-color);
       line-height: 24px;
       height: 24px;
-      padding: 0px 5px 0px 0px;
+      padding: 0 5px 0 0;
 
       &.dt-edit > span {
         display: none;
@@ -244,11 +244,11 @@
     position: absolute;
     width: 98%;
     display: none;
-    border: 0px;
+    border: 0;
     border-top: 2px solid #58ffa1;
-    right: 0px;
+    right: 0;
     z-index: #{style.$z-overlay-local};
-    margin: 0px;
+    margin: 0;
   }
 
   li.dt-open {
@@ -260,5 +260,5 @@
     }
   }
 
-  /*--------------------icon --------------------*/
+  /* --------------------icon -------------------- */
 }

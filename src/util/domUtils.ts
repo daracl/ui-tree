@@ -19,7 +19,7 @@ export function append(el: ElementType, renderElements: Element | string) {
 }
 
 export function hasClass(el: ElementType, styleClassName: string) {
-  for (let el1 of $querySelector(el)) {
+  for (const el1 of $querySelector(el)) {
     if (el1.classList.contains(styleClassName)) {
       return true;
     }
@@ -31,7 +31,7 @@ export function hasClass(el: ElementType, styleClassName: string) {
 export function toggleClass(el: ElementType, styleClassName: string) {
   if (el == null) return;
 
-  for (let el1 of $querySelector(el)) {
+  for (const el1 of $querySelector(el)) {
     const classList = el1.classList;
     if (classList.contains(styleClassName)) {
       classList.remove(styleClassName);
@@ -47,8 +47,8 @@ export function addClass(el: ElementType, styleClassName: string) {
   const classNames = styleClassName.replaceAll(/\s+/g, ' ').split(' ');
 
   $querySelector(el).forEach((el1) => {
-    let classList = el1.classList;
-    for (let className of classNames) {
+    const classList = el1.classList;
+    for (const className of classNames) {
       if (!classList.contains(className)) {
         classList.add(className);
       }
@@ -60,7 +60,7 @@ export function removeClass(el: ElementType, styleClassName: string) {
   if (el == null) return el;
 
   const classNames = styleClassName.replaceAll(/\s+/g, ' ').split(' ');
-  for (let className of classNames) {
+  for (const className of classNames) {
     $querySelector(el).forEach((el1) => {
       el1.classList.remove(className);
     });
@@ -72,7 +72,7 @@ export function isInputField(tagName: string): boolean {
 }
 
 export function setAttribute(el: Element, attrs: any) {
-  for (let key in attrs) {
+  for (const key in attrs) {
     el.setAttribute(key, attrs[key]);
   }
 }
@@ -137,7 +137,7 @@ function $querySelector(el: ElementType): any[] {
   if (nodeList) {
     const reval: Element[] = [];
 
-    for (let node of nodeList) {
+    for (const node of nodeList) {
       reval.push(node as Element);
     }
 

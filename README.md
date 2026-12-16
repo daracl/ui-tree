@@ -21,15 +21,13 @@ Latest ✔ | Latest ✔ | Latest ✔ | Latest ✔ | Latest ✔ |
 1. Install
 
 ```sh
-yarn install
-# OR
-npm install
+pnpm install
 ```
 
 2. Run
 
 ```sh
-npm start
+pnpm run dev
 ```
 
 3. Open `http://localhost:8891` in your browser
