@@ -1,9 +1,9 @@
 import type { TreeNode } from '@t/TreeNode';
 import type { Tree } from '../Tree';
+import { addClass, removeClass } from '@daracl/core';
 import { eventOn } from '@/util/eventUtils';
 import nodeUtils, { nodeIdSelector } from '@/util/nodeUtils';
 import { CHECK_STATE } from '../constants';
-import { addClass, removeClass } from '../util/domUtils';
 
 /**
  * tree node Checkbox

@@ -23,7 +23,7 @@
     }
 
     // 선택 node 는 마우스를 올려도 선택 색을 유지한다.
-    &.dt-selected .dt-node-title.dt-node-title {
+    &.dt-selected .dt-node-title.dt-node-title.dt-node-title {
       color: themes.themed(selected-color);
       background-color: themes.themed(selected-bg);
     }

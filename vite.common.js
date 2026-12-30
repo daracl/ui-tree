@@ -37,6 +37,9 @@ export const commonConfig = {
     APP_VERSION: JSON.stringify(packageJson.version),
   },
 
+  // 처음 실행할 때 의존성을 미리 변환한다. (변환하면서 열려 있는 페이지를 다시 읽지 않게 한다)
+  optimizeDeps: { include: ['@daracl/core'] },
+
   // 개발 서버는 이 PC 에서만 접근한다. (0.0.0.0 은 같은 네트워크에 소스를 노출한다)
   server: {
     fs: { strict: true, allow: [__dirname] },

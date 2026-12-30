@@ -1,7 +1,7 @@
 import type { ConfigInfo } from '@t/ConfigInfo';
 import type { NodeButton, Options } from '@t/Options';
 import type { TreeNode } from '@t/TreeNode';
-import { isArray } from '@daracl/core';
+import { addAttr, addClass, hasProperty, isArray, isBlank, isNumeric, isUndefined, removeClass, uuid } from '@daracl/core';
 import { CHECK_STATE, DEFAULT_ROOT_NODE_ID } from './constants';
 import { buttonClick, expanderClick, textClick } from './event/initEvents';
 import { Checkbox } from './plugins/Checkbox';
@@ -11,9 +11,8 @@ import { Request } from './plugins/Request';
 import { Search } from './plugins/Search';
 import { TreeNodeInfo } from './TreeNodeInfo';
 import { TreeNodeRenderer } from './TreeNodeRenderer';
-import { addClass, hasClass, removeClass, setAttribute } from './util/domUtils';
 import nodeUtils, { nodeIdSelector } from './util/nodeUtils';
-import { generateUUID, hasOwnProp, isBlank, isNumber, isUndefined, objectMerge } from './util/utils';
+import { objectMerge } from './util/utils';
 
 declare const APP_VERSION: string;
 
@@ -108,11 +107,11 @@ export class Tree {
       // style 속성 문자열을 만들지 않고 CSSOM 으로 지정한다. (width · height 값으로 다른 선언을 끼워 넣을 수 없다)
       const width = this.options.style.width;
       if (width) {
-        containerElement.style.width = isNumber(width) ? `${width}px` : String(width);
+        containerElement.style.width = isNumeric(width) ? `${width}px` : String(width);
       }
       const height = this.options.style.height;
       if (height) {
-        containerElement.style.height = isNumber(height) ? `${height}px` : String(height);
+        containerElement.style.height = isNumeric(height) ? `${height}px` : String(height);
       }
     }
 
@@ -130,7 +129,7 @@ export class Tree {
       rootClass.push(this.options.buttonViewMode === 'always' ? 'dt-button-always' : 'dt-button-hover');
     }
 
-    setAttribute(rootElement, {
+    addAttr(rootElement, {
       class: rootClass.join(' '),
       tabindex: '-1',
     });
@@ -353,13 +352,13 @@ export class Tree {
       ?? nodeInfo[this.options.itemKey.pid]
       ?? (this.config.selectedNode ? this.config.selectedNode.id : this.config.rootNode.id);
 
-    nodeInfo[this.options.itemKey.id] = nodeInfo.id ?? nodeInfo[this.options.itemKey.id] ?? generateUUID();
+    nodeInfo[this.options.itemKey.id] = nodeInfo.id ?? nodeInfo[this.options.itemKey.id] ?? uuid();
 
     nodeInfo[this.options.itemKey.text] = nodeInfo.text ?? nodeInfo[this.options.itemKey.text] ?? 'New Node';
 
     this.addNode(nodeInfo);
 
-    this.config.request.create(nodeInfo);
+    this.config.request.create(this.config.allNode[nodeInfo[this.options.itemKey.id]] ?? new TreeNodeInfo(nodeInfo, nodeInfo[this.options.itemKey.pid], this));
 
     return nodeInfo;
   }
@@ -453,7 +452,31 @@ export class Tree {
     }
   }
 
-  private render(id: any) {
+  /**
+   * node 의 id 를 바꾼다. (서버가 id 를 새로 정한 경우)
+   *
+   * @internal
+   */
+  public changeNodeId(node: TreeNode, id: string | number) {
+    const allNode = this.config.allNode;
+    // 이미 다른 node 가 쓰는 id 면 바꾸지 않는다.
+    if (node.id === id || (allNode[id] && allNode[id] !== node)) return;
+
+    nodeUtils.nodeIdToElement(this.rootElement, node.id)?.setAttribute('data-dt-id', String(id));
+    delete allNode[node.id];
+    node.id = id;
+    allNode[id] = node;
+    for (const childNode of node.childNodes) {
+      childNode.pid = id;
+    }
+  }
+
+  /**
+   * 하위 node 를 다시 그린다.
+   *
+   * @internal
+   */
+  public render(id: any) {
     let renderNode: TreeNode;
 
     if (id === this.config.rootNode.id && !this.isInit) {
@@ -547,11 +570,8 @@ export class Tree {
       // 아이콘 활성화 일경우 아이콘 변경.
       if (this.options.enableIcon) {
         const iconElement = parentElement.querySelector('i.dt-icon');
-        const icon = nodeUtils.getIcon(selectedNode);
-        if (!hasClass(iconElement, icon)) {
-          removeClass(iconElement, 'dt-folder dt-file');
-          addClass(iconElement, icon);
-        }
+        removeClass(iconElement, 'dt-folder dt-file');
+        addClass(iconElement, nodeUtils.getIcon(selectedNode));
       }
 
       if (nodeUtils.isFolder(selectedNode) && parentElement.querySelector('.dt-expander.dt-visible') == null) {
@@ -786,11 +806,11 @@ export class Tree {
   }
 
   public destroy = () => {
-    setAttribute(this.rootElement, { class: this.orginStyleClass, style: this.orginStyle });
+    addAttr(this.rootElement, { class: this.orginStyleClass, style: this.orginStyle });
     this.initContainerElement();
 
     for (const key in this) {
-      if (hasOwnProp(this, key)) {
+      if (hasProperty(this, key)) {
         delete this[key];
         delete ALL_INSTANCE[this.selector];
       }

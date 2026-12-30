@@ -1,90 +1,133 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from '@playwright/test';
+// 표시 · 열기 닫기 · 선택
+import { expect, test } from './treePage';
 
-test.describe('ui-tree component', () => {
-  // 트리 페이지로 이동
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/'); // 경로는 앱 설정에 맞게 변경
+test('openDepth 까지 열린 상태로 그린다', async ({ tree }) => {
+  await tree.open('basic');
+
+  await tree.expectChildren('', ['docs', 'src', 'test', 'readme']);
+  await expect(tree.title('docs')).toHaveText('문서');
+  await expect(tree.row('docs-guide')).toBeVisible();
+  await expect(tree.row('src-utils')).toBeVisible();
+  await expect(tree.li('src-utils-date')).toHaveCount(0);
+
+  await tree.page.selectOption('#openDepth', '-1');
+  await expect(tree.row('src-utils-date')).toBeVisible();
+});
+
+test('tree 가 영역보다 길어도 맨 위부터 보인다', async ({ tree }) => {
+  await tree.open('keydown');
+  await tree.page.waitForTimeout(100); // 스크롤 위치는 다음 frame 에서 맞춘다.
+
+  const size = await tree.page.locator('#tree').evaluate((el) => ({ top: el.scrollTop, isLong: el.scrollHeight > el.clientHeight }));
+  expect(size).toEqual({ top: 0, isLong: true });
+});
+
+test('화살표를 누르면 접히고 다시 누르면 펼쳐진다', async ({ tree }) => {
+  await tree.open('basic');
+
+  await tree.expander('docs').click();
+  await expect(tree.row('docs-guide')).toBeHidden();
+
+  await tree.expander('docs').click();
+  await expect(tree.row('docs-guide')).toBeVisible();
+});
+
+test('자식이 없는 node 에는 화살표가 없다', async ({ tree }) => {
+  await tree.open('basic');
+
+  await expect(tree.expander('docs')).toHaveClass(/dt-visible/);
+  await expect(tree.expander('readme')).not.toHaveClass(/dt-visible/);
+});
+
+test('클릭하면 선택되고 콜백을 호출한다', async ({ tree }) => {
+  await tree.open('basic');
+  await tree.title('readme').click();
+
+  await expect(tree.selected).toHaveCount(1);
+  await expect(tree.row('readme')).toHaveClass(/dt-selected/);
+  await expect(tree.log).toContainText('selectNode readme');
+  await expect(tree.log).toContainText(' click readme');
+});
+
+test('더블 클릭하면 폴더를 접고 dblclick 콜백을 호출한다', async ({ tree }) => {
+  await tree.open('basic');
+  await tree.title('docs').dblclick();
+
+  await expect(tree.log).toContainText('dblclick docs');
+  await expect(tree.row('docs-guide')).toBeHidden();
+});
+
+test('multiple 이면 Ctrl + 클릭으로 여러 node 를 선택하고 해제한다', async ({ tree }) => {
+  await tree.open('select');
+
+  await tree.title('docs').click();
+  await tree.title('readme').click({ modifiers: ['Control'] });
+  await expect(tree.selected).toHaveCount(1);
+
+  await tree.page.check('#multiple');
+  await tree.title('docs').click();
+  await tree.title('readme').click({ modifiers: ['Control'] });
+  await tree.title('test').click({ modifiers: ['Control'] });
+  await expect(tree.selected).toHaveCount(3);
+
+  await tree.title('docs').click({ modifiers: ['Control'] });
+  await expect(tree.selected).toHaveCount(2);
+});
+
+test('setSelectNode 는 닫힌 상위 node 를 열고 선택한다', async ({ tree }) => {
+  await tree.open('select');
+  await tree.action('set');
+
+  await expect(tree.row('src-utils-date')).toBeVisible();
+  await expect(tree.row('src-utils-date')).toHaveClass(/dt-selected/);
+});
+
+test('전체 열기 · 닫기, 하위 node 열기', async ({ tree }) => {
+  await tree.open('openClose');
+
+  await tree.action('allOpen');
+  await expect(tree.row('src-components-tree')).toBeVisible();
+
+  await tree.action('allClose');
+  await expect(tree.row('docs-guide')).toBeHidden();
+  await expect(tree.row('docs')).toBeVisible();
+
+  await tree.action('openDeep');
+  await expect(tree.row('src-utils-date')).toBeVisible();
+});
+
+test('enableRootNode 이면 root node 를 표시한다', async ({ tree }) => {
+  await tree.open('rootNode');
+
+  await expect(tree.title('root')).toHaveText('프로젝트');
+  await tree.expectChildren('root', ['docs', 'src', 'test', 'readme']);
+});
+
+test.describe('애니메이션', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+  test('닫는 동안 dt-closing 이 붙고 끝나면 숨긴다', async ({ tree }) => {
+    await tree.open('basic');
+    // 아주 짧은 상태라 화면을 확인하는 대신 class 변화를 기록한다.
+    await tree.li('docs').evaluate((el) => {
+      const classes: string[] = ((window as any).classLog = []);
+      new MutationObserver(() => classes.push(el.className)).observe(el, { attributeFilter: ['class'] });
+    });
+    await tree.expander('docs').click();
+
+    await expect(tree.row('docs-guide')).toBeHidden();
+    await expect(tree.li('docs')).not.toHaveClass(/dt-closing/);
+    expect((await tree.page.evaluate(() => (window as any).classLog)).join()).toContain('dt-closing');
   });
 
-  // helper: 노드 요소 가져오기
-  async function getNodeElement(page: Page, nodeId: string) {
-    // 예: data-node-id 속성 사용한다고 가정
-    return page.locator(`[data-dt-id="${nodeId}"]`);
-  }
+  test('닫히는 중에 다시 열면 열린 상태로 남는다', async ({ tree }) => {
+    await tree.open('openClose');
+    await tree.action('allOpen');
+    await tree.action('toggle');
 
-  test('renders root and children nodes', async ({ page }) => {
-    // 예: 루트 노드 id = "0"
-    const root = await getNodeElement(page, '0');
-
-    await expect(root).toBeVisible();
-    await expect(root).toHaveText(/Root Menu 1/i);
-
-    // 자식 노드 중 하나 확인 (예: id = "1")
-    const child = await getNodeElement(page, '6');
-    await expect(child).toBeVisible();
-    // 텍스트가 Root Menu 2 등인지 확인
-    await expect(child).toHaveText(/Root Menu 2/i);
-  });
-
-  test('expand / collapse node', async ({ page }) => {
-    const node = await getNodeElement(page, '0');
-
-    // 이 노드가 collapsed 상태면 expand 버튼이 있을 것
-    const toggle = node.locator('>.dt-node>.dt-expander');
-    // 또는 toggle 버튼 selector는 실제 코드 확인 필요
-
-    // 클릭해서 확장
-    await toggle.click();
-    // 확장 후 자식 노드가 보여야 함 (예: id = "3")
-    const grandChild = await getNodeElement(page, '1');
-
-    await expect(grandChild).toBeVisible();
-
-    // 다시 클릭해서 접기
-    await toggle.click();
-    await expect(grandChild).not.toBeVisible();
-  });
-
-  test('checkbox toggle works', async ({ page }) => {
-    // 예: node id = "5" 에 체크박스가 있음
-    const node5 = await getNodeElement(page, '12');
-    const checkbox = node5.locator('>.dt-node>.dt-checkbox');
-
-    // 토글해서 체크
-    await checkbox.click();
-
-    let classes = await checkbox.getAttribute('class');
-
-    expect(classes?.split(' ')).toContain('dt-checked');
-    // 다시 클릭해서 체크 해제
-    await checkbox.click();
-
-    classes = await checkbox.getAttribute('class');
-
-    expect(classes?.split(' ')).not.toContain('dt-checked');
-  });
-
-  test('click node triggers selection callback', async ({ page }) => {
-    const node = await getNodeElement(page, '6');
-
-    const nodeTitle = node.locator('>.dt-node');
-
-    // 클릭
-    await nodeTitle.click();
-    // 내부 구현에서 선택된 노드 스타일 변경 또는 클래스 변경이 있을 테니 그것 확인
-    await expect(nodeTitle).toHaveClass(/dt-selected/);
-    // 또는 selection 콜백이 내부적으로 DOM 어딘가 상태를 바꾼다면 그 변화 확인
-  });
-
-  test('double-click node triggers dblclick callback', async ({ page }) => {
-    const node = await getNodeElement(page, '6');
-
-    const nodeTitle = node.locator('>.dt-node>.dt-node-title');
-    await nodeTitle.dblclick();
-    // 더블 클릭 시 어떤 동작이 있어야 한다면 그 UI 변화 확인
-    // 예: 클래스 변경, 문구 변경, 입력 활성화 등
-    // 아래는 예시:
-    await expect(nodeTitle).toHaveClass(/dt-edit/);
+    await tree.page.waitForTimeout(600);
+    await expect(tree.li('src')).toHaveClass(/dt-open/);
+    await expect(tree.li('src')).not.toHaveClass(/dt-closing/);
+    await expect(tree.row('src-index')).toBeVisible();
   });
 });

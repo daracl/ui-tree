@@ -1,11 +1,11 @@
 import type { DndOptions } from '@t/Options';
 import type { TreeNode } from '@t/TreeNode';
 import type { Tree } from '../Tree';
+import { addAttr, addClass, eventPosition, getScrollPosition, removeClass } from '@daracl/core';
 import { MOVE_POSITION } from '@/constants';
-import { eventOff, eventOn, getEventPosition } from '@/util/eventUtils';
+import { eventOff, eventOn } from '@/util/eventUtils';
 import nodeUtils from '@/util/nodeUtils';
 import { objectMerge } from '@/util/utils';
-import { addClass, getWinScrollTop, removeClass, setAttribute } from '../util/domUtils';
 
 // dnd default option
 const DND_DEFAULT_OPTIONS = {
@@ -87,7 +87,7 @@ export class Dnd {
 
         this.tree.config.isDndMouseDown = true;
 
-        const evtPos = getEventPosition(e);
+        const evtPos = eventPosition(e);
 
         this.dragElement = ele as HTMLElement;
         this.dragNode = nodeUtils.elementToTreeNode(ele, this.tree);
@@ -217,7 +217,7 @@ export class Dnd {
       const el = this.pendingMeasureElement as HTMLElement;
       this.overElementOffsetTop = el.offsetTop - 1;
       // use getBoundingClientRect inside rAF
-      this.overElementTop = getWinScrollTop() + el.getBoundingClientRect().top;
+      this.overElementTop = getScrollPosition().top + el.getBoundingClientRect().top;
       this.enterNode = nodeUtils.elementToTreeNode(el, this.tree);
 
       this.pendingMeasureElement = null;
@@ -237,14 +237,14 @@ export class Dnd {
 
   createHelperElement() {
     const dragHelper = document.createElement('div');
-    setAttribute(dragHelper, { class: 'dt-drag-helper' });
+    addAttr(dragHelper, { class: 'dt-drag-helper' });
 
     document.body.appendChild(dragHelper);
 
     this.dragHelper = dragHelper;
 
     const helperLine = document.createElement('hr');
-    setAttribute(helperLine, { class: 'dt-drop-helper', style: '' });
+    addAttr(helperLine, { class: 'dt-drop-helper', style: '' });
 
     this.tree.getContainerElement().appendChild(helperLine);
     this.helperLine = helperLine;
@@ -257,7 +257,7 @@ export class Dnd {
    * @returns
    */
   private mousemove(e: Event) {
-    const evtPos = getEventPosition(e);
+    const evtPos = eventPosition(e);
     const moveX = evtPos.x + this.helperLeft; // + this.tree.mainElement.offsetLeft;
     const moveY = evtPos.y + this.helperTop; // + this.tree.mainElement.offsetTop;
 

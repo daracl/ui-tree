@@ -1,7 +1,7 @@
 import type { Options } from '@t/Options';
 import type { TreeNode } from '@t/TreeNode';
 import type { Tree } from '@/Tree';
-import { isBlank } from './utils';
+import { isBlank } from '@daracl/core';
 
 /**
  * data-dt-id 속성 선택자.

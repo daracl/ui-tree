@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>서버 연동</title>
+    <link rel="stylesheet" href="./asset/examples.css" />
+  </head>
+  <body class="example-page">
+    <header class="page-header">
+      <div>
+        <a href="./index.html">DaraTree / UI 테스트</a>
+        <h1>서버 연동 (request url)</h1>
+      </div>
+    </header>
+    <section class="example-content" aria-label="예제 미리보기">
+      <p>request 플러그인의 <code>url</code> 로 조회 · 생성 · 수정 · 삭제를 요청합니다. 실제 서버 대신 이 페이지가 <code>/api/nodes</code> 요청에 0.4초 뒤 응답합니다.</p>
+      <ul class="check-list">
+        <li>폴더를 열면 화살표 자리에 로딩 표시가 나오고, 여러 폴더를 함께 열어도 각각 사라진다.</li>
+        <li>요청 실패를 켜고 폴더를 열면 다시 닫히고, 끈 뒤 한 번 누르면 불러온다.</li>
+        <li>생성하면 임시 id 가 서버가 정한 id(srv-번호)로 바뀌고 선택은 유지된다.</li>
+        <li>이름을 바꿨을 때만 modify 요청이 나간다 (더블 클릭 · F2).</li>
+      </ul>
+      <div class="example-toolbar">
+        <label><input type="checkbox" id="fail" /> 요청 실패</label>
+        <button type="button" data-action="create">선택 node 아래에 생성</button>
+        <button type="button" data-action="remove">선택 node 삭제</button>
+      </div>
+      <div class="example-layout">
+        <div>
+          <div id="tree" class="tree-view"></div>
+        </div>
+        <div>
+          <h2>node 정보 (데이터)</h2>
+          <pre id="state" class="state-view half"></pre>
+          <h2>로그</h2>
+          <pre id="log" class="log-view half" role="log"></pre>
+        </div>
+      </div>
+    </section>
+    <script type="module">
+      import '@daracl/ui-style/theme-vars.css';
+    </script>
+    <script type="module" src="/src/index.ts"></script>
+    <script src="./data/treeData.js"></script>
+    <script src="./asset/common.js"></script>
+    <script src="./asset/pages/request.js"></script>
+  </body>
+</html>

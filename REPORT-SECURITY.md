@@ -82,4 +82,4 @@ HTML 주입(XSS)은 발견되지 않았다. node text 는 `textContent`, icon ·
 
 - `click` · `nodeStyleClass` · `plugins.edit.before/after` 등 callback 은 앱 코드 (신뢰 경계 안).
 - `plugins.request` 의 url · headers 는 앱 설정이다. 응답은 JSON 으로만 해석하고 node 로 추가한다.
-- `@daracl/core` peerDependency 는 `^0.0.13` 인데 0.0.x 의 `^` 는 해당 patch 버전만 허용한다. ui-dialog · ui-toast 가 요구하는 core 0.0.15 와 같은 앱에서 peer 경고가 날 수 있다 (보안 문제는 아니라 바꾸지 않았다).
+- `@daracl/core` peerDependency 는 `>=0.0.16` 으로 0.0.16 이상이면 모두 허용한다. (`^0.0.x` 는 해당 patch 버전만 허용해 다른 Daracl 패키지와 같은 앱에서 peer 경고가 날 수 있었다)

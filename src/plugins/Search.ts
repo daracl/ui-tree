@@ -3,10 +3,10 @@ import type { TreeNode } from '@t/TreeNode';
 import type { Tree } from '../Tree';
 
 import type { SearchCallback } from '../types/Options';
-import { addClass, removeClass } from '@/util/domUtils';
+import { addClass, createMatcher, isFunction, removeClass } from '@daracl/core';
 import nodeUtils from '@/util/nodeUtils';
-import { escapeRegExp, findText, normalizeText } from '@/util/searchUtil';
-import { isFunction, objectMerge } from '@/util/utils';
+import { normalizeText } from '@/util/searchUtil';
+import { objectMerge } from '@/util/utils';
 
 // default option
 const SEARCH_DEFAULT_OPTIONS = {};
@@ -82,12 +82,10 @@ export class Search {
     const cleanedText = (searchText ?? '').trim();
     if (!cleanedText) return searchResult;
 
-    const cleanedSearch = normalizeText(searchText);
-    const safePattern = escapeRegExp(cleanedSearch);
-    const searchRegex = new RegExp(safePattern, 'i'); // 대소문자 무시
+    const isMatch = createMatcher(normalizeText(searchText));
 
     if (startNode) {
-      nodeSearch(startNode, searchRegex, searchResult);
+      nodeSearch(startNode, isMatch, searchResult);
     }
     return searchResult;
   }
@@ -125,19 +123,19 @@ function customNodeSearch(
  * 노드 검색
  *
  * @param {TreeNode} node tree node
- * @param {RegExp} searchText 검색 정규화
+ * @param {Function} isMatch 검색어가 들어 있는지 확인하는 함수
  * @param {TreeNode[]} searchResult 검색결과
  */
-function nodeSearch(node: TreeNode, searchText: RegExp, searchResult: TreeNode[]) {
+function nodeSearch(node: TreeNode, isMatch: (text: string) => boolean, searchResult: TreeNode[]) {
   if (node) {
     const childNodes = node.childNodes;
-    if (findText(searchText, node.text)) {
+    if (isMatch(normalizeText(node.text))) {
       searchResult.push(node);
     }
 
     if (childNodes && childNodes.length > 0) {
       for (const treeNode of childNodes) {
-        nodeSearch(treeNode, searchText, searchResult);
+        nodeSearch(treeNode, isMatch, searchResult);
       }
     }
   }

@@ -2,12 +2,11 @@ import type { EditOptions } from '@t/Options';
 import type { TreeNode } from '@t/TreeNode';
 
 import type { Tree } from './Tree';
+import { addAttr, addClass, hasClass, isBlank, keyboardEventKey, removeClass } from '@daracl/core';
 import { MOVE_POSITION } from './constants';
 import { slide } from './util/animateUtils';
-import { addClass, hasClass, removeClass, setAttribute } from './util/domUtils';
-import { eventOff, eventOn, getEventKey } from './util/eventUtils';
+import { eventOff, eventOn } from './util/eventUtils';
 import nodeUtils from './util/nodeUtils';
-import { isBlank } from './util/utils';
 
 /**
  *TreeNodeInfo
@@ -112,7 +111,7 @@ export class TreeNodeInfo implements TreeNode {
 
     const childLength = this.getChildLength();
     if (childLength > 0 && childLength != this.renderChildLength) {
-      this.tree.refresh(this.id);
+      this.tree.render(this.id);
     }
 
     if (childOpenFlag === true) {
@@ -146,6 +145,8 @@ export class TreeNodeInfo implements TreeNode {
         const nodeTop = nodeRect.top - containerRect.top + containerElement.scrollTop;
         const nodeHeight = (nodeElement as HTMLElement).clientHeight;
         const nodeBottom = nodeTop + nodeHeight;
+        // root node 는 위쪽 여백까지 보이도록 맨 위로 맞춘다.
+        const scrollTop = this.id === this.tree.config.rootNode.id ? 0 : nodeTop;
         const visibleTop = containerElement.scrollTop;
         const visibleBottom = visibleTop + containerHeight;
 
@@ -155,13 +156,13 @@ export class TreeNodeInfo implements TreeNode {
 
         // 1) 노드가 컨테이너의 위(보이지 않는 영역)에 있으면 컨테이너 최상단에 딱 맞춤 (클램프 적용)
         if (nodeTop < visibleTop) {
-          setScrollTop(clamp(nodeTop));
+          setScrollTop(clamp(scrollTop));
           return;
         }
 
         // 2) 자식 영역이 컨테이너보다 크면 노드를 최상단에 맞춤 (클램프 적용)
         if (nodeHeight >= containerHeight) {
-          setScrollTop(clamp(nodeTop));
+          setScrollTop(clamp(scrollTop));
           return;
         }
 
@@ -222,7 +223,7 @@ export class TreeNodeInfo implements TreeNode {
       }
     }
 
-    if (this.tree.config.isRequest && this.tree.config.request.remove(this) === false) {
+    if (this.tree.config.request.remove(this) === false) {
       return;
     }
 
@@ -359,7 +360,7 @@ export class TreeNodeInfo implements TreeNode {
     }
 
     this.setChildNodeDepth();
-    this.tree.refresh(this.pid);
+    this.tree.render(this.pid);
 
     // 자식으로 옮긴 node 가 보이도록 대상 node 를 연다.
     if (position === MOVE_POSITION.CHILD) {
@@ -467,7 +468,7 @@ export class TreeNodeInfo implements TreeNode {
     const attrs = { type: 'text', class: 'dt-input' } as any;
 
     const inputElement = document.createElement('input');
-    setAttribute(inputElement, attrs);
+    addAttr(inputElement, attrs);
 
     // style 속성 문자열을 만들지 않는다. (width 값으로 다른 선언을 끼워 넣을 수 없다)
     const editWidth = editOptions.width;
@@ -484,8 +485,8 @@ export class TreeNodeInfo implements TreeNode {
       const orginText = this.text;
       inputElement.value = orginText;
 
-      eventOn(inputElement, 'keyup', (e: Event) => {
-        const key = getEventKey(e);
+      eventOn(inputElement, 'keyup', (e: KeyboardEvent) => {
+        const key = keyboardEventKey(e);
 
         if (key == 'enter') {
           inputElement.blur();
@@ -521,7 +522,10 @@ export class TreeNodeInfo implements TreeNode {
         removeClass(contElement, 'dt-edit');
         inputElement.remove();
 
-        this.tree.config.request.modify(this);
+        // 이름이 바뀐 경우에만 서버에 알린다.
+        if (orginText !== this.text) {
+          this.tree.config.request.modify(this);
+        }
       });
 
       setTimeout(function () {
@@ -539,9 +543,9 @@ export class TreeNodeInfo implements TreeNode {
     const nodeElement = nodeUtils.nodeIdToElement(this.tree.getRootElement(), this.id);
 
     if (this.tree.options.multiple && isCtrl) {
-      const nodeTitleElement = nodeElement?.querySelector('.dt-node');
+      const nodeTitleElement = nodeElement?.querySelector('.dt-node') ?? null;
 
-      if (hasClass(nodeTitleElement, 'dt-selected')) {
+      if (nodeTitleElement && hasClass(nodeTitleElement, 'dt-selected')) {
         removeClass(nodeTitleElement, 'dt-selected');
         return;
       }

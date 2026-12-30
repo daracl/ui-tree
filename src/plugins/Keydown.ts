@@ -1,8 +1,9 @@
 import type { KeydownOptions } from '@t/Options';
 import type { TreeNode } from '@t/TreeNode';
 import type { Tree } from '../Tree';
+import { keyboardEventKey } from '@daracl/core';
 import { isInputField } from '@/util/domUtils';
-import { eventOff, eventOn, getEventKey } from '@/util/eventUtils';
+import { eventOff, eventOn } from '@/util/eventUtils';
 
 import nodeUtils from '@/util/nodeUtils';
 import { objectMerge } from '@/util/utils';
@@ -44,7 +45,7 @@ export class Keydown {
       if ((e.target as HTMLElement)?.closest('.dt-node-button')) return;
 
       const focusNode = this.tree.config.focusNode || this.tree.config.selectedNode;
-      const key = getEventKey(e);
+      const key = keyboardEventKey(e);
 
       // space 는 브라우저가 스크롤 영역을 한 페이지 내리므로 기본 동작을 막고, enter 처럼 focus node 를 선택한다.
       if (key === ' ') {

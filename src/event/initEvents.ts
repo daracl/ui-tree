@@ -1,6 +1,7 @@
 import type { Tree } from '../Tree';
-import { addClass, isInputField, removeClass } from '@/util/domUtils';
-import { eventOff, eventOn, getEventPosition } from '@/util/eventUtils';
+import { addClass, eventPosition, removeClass } from '@daracl/core';
+import { isInputField } from '@/util/domUtils';
+import { eventOff, eventOn } from '@/util/eventUtils';
 import nodeUtils from '@/util/nodeUtils';
 
 /**
@@ -16,15 +17,15 @@ export function expanderClick(treeContext: Tree, el: Element | string | NodeList
     'click touchstart',
     (e: Event, ele: Element) => {
       const expandNode = nodeUtils.elementToTreeNode(ele, treeContext);
-      const nodeElement = nodeUtils.nodeLiElement(ele)?.querySelector('.dt-node');
+      const nodeElement = nodeUtils.nodeLiElement(ele)?.querySelector('.dt-node') ?? null;
 
       expandNode.folderToggle();
 
       if (expandNode.isOpen) {
-        const position = getEventPosition(e);
+        const position = eventPosition(e);
         eventOff(document, 'touchmove.expander mousemove.expander');
         eventOn(document, 'touchmove.expander mousemove.expander', (e: Event) => {
-          const movePosition = getEventPosition(e);
+          const movePosition = eventPosition(e);
 
           if (Math.abs(movePosition.x - position.x) + Math.abs(movePosition.y - position.y) > 3) {
             removeClass(nodeElement, 'dt-open-active');

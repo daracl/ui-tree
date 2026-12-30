@@ -1,4 +1,6 @@
-// 자식 node 를 불러오는 동안 표시하는 loader (request 플러그인)
+@use '@daracl/ui-style/themes' as themes;
+
+// 자식 node 를 불러오는 동안 화살표 자리에 표시하는 loader (request 플러그인)
 @mixin loader {
   .dt-loader {
     display: block;
@@ -6,16 +8,20 @@
     position: absolute;
     z-index: 1;
     top: 0;
+    padding: 7px 3px;
 
     .dt-spinner {
-      width: 21px;
-      height: 21px;
+      width: 10px;
+      height: 10px;
+      border: 2px solid themes.themed(border-color);
+      border-top-color: themes.themed(selected-border-color);
       border-radius: 50%;
-      background: radial-gradient(farthest-side, #d1d1dc 94%, #0000) top/3.8px 3.8px no-repeat,
-        conic-gradient(#0000 30%, #d1d1dc);
-      mask: radial-gradient(farthest-side, #0000 calc(100% - 3.8px), #000 0);
-      animation: dt-spinner-loader 1s infinite linear;
+      animation: dt-spinner-loader 0.8s infinite linear;
     }
+  }
+
+  .dt-node:has(> .dt-loader) .dt-expander {
+    visibility: hidden;
   }
 
   @keyframes dt-spinner-loader {
