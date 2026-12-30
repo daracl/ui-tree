@@ -1,6 +1,7 @@
 import type { KeydownOptions } from '@t/Options';
 import type { TreeNode } from '@t/TreeNode';
 import type { Tree } from '../Tree';
+import { isInputField } from '@/util/domUtils';
 import { eventOff, eventOn, getEventKey } from '@/util/eventUtils';
 
 import nodeUtils from '@/util/nodeUtils';
@@ -36,11 +37,21 @@ export class Keydown {
   initEvt() {
     eventOff(this.tree.getContainerElement(), 'keydown');
     eventOn(this.tree.getContainerElement(), 'keydown', (e: any) => {
+      // node 이름을 편집하는 input 의 키 입력은 처리하지 않는다. (Delete 로 node 가 삭제되거나 방향키가 막히지 않게 한다)
+      if (isInputField((e.target as HTMLElement)?.tagName ?? '')) return;
+
       const focusNode = this.tree.config.focusNode || this.tree.config.selectedNode;
+      const key = getEventKey(e);
+
+      // space 는 브라우저가 스크롤 영역을 한 페이지 내리므로 기본 동작을 막고, enter 처럼 focus node 를 선택한다.
+      if (key === ' ') {
+        if (focusNode != null && focusNode !== this.tree.config.rootNode) {
+          focusNode.select();
+        }
+        return false;
+      }
 
       if (focusNode == null) return;
-
-      const key = getEventKey(e);
 
       if (key == 'f2') {
         focusNode.setEdit();
@@ -48,7 +59,10 @@ export class Keydown {
       }
 
       if (key == 'delete') {
-        focusNode.remove();
+        // root node 는 키로 삭제하지 않는다. (tree 전체가 사라진다)
+        if (focusNode !== this.tree.config.rootNode) {
+          focusNode.remove();
+        }
         return;
       }
 

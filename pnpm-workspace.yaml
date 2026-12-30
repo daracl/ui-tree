@@ -12,5 +12,5 @@ trustPolicyExclude:
 
 # 설치 스크립트 실행을 허용하는 패키지
 allowBuilds:
-  "@parcel/watcher": true
-  esbuild: true
+  "@parcel/watcher@2.6.0": true
+  esbuild@0.28.2: true

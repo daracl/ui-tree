@@ -87,6 +87,11 @@ export function textClick(treeContext: Tree, el: Element | string | NodeList) {
         return true;
       }
 
+      // drag & drop 의 drop 은 click 으로 처리하지 않는다. (drop 대상이 선택되거나 click 콜백이 호출되지 않게 한다)
+      if (treeContext.config.isNodeDrag) {
+        return true;
+      }
+
       const nodeInfo = nodeUtils.elementToTreeNode(ele, treeContext);
 
       if (!nodeInfo) return;

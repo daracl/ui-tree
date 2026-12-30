@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>node 추가 · 삭제</title>
+    <link rel="stylesheet" href="./asset/examples.css" />
+  </head>
+  <body class="example-page">
+    <header class="page-header">
+      <div>
+        <a href="./index.html">DaraTree / UI 테스트</a>
+        <h1>node 추가 · 삭제</h1>
+      </div>
+    </header>
+    <section class="example-content" aria-label="예제 미리보기">
+      <p>addNode · createNode · remove 를 실행합니다. 화면과 오른쪽 node 정보가 항상 같아야 합니다.</p>
+      <ul class="check-list">
+        <li>추가한 node 가 바로 화면에 나오고, 닫힌 부모는 열린다.</li>
+        <li>다른 node 의 선택 표시가 추가 · 삭제 뒤에도 남는다.</li>
+        <li>마지막 자식을 삭제하면 부모가 파일 아이콘으로 바뀐다 (폴더로 지정한 node 제외).</li>
+        <li>부모를 삭제하면 하위 node 도 node 수에서 빠진다.</li>
+        <li>선택한 node 를 삭제한 뒤 "생성" 을 누르면 최상위에 생긴다.</li>
+      </ul>
+      <div class="example-toolbar">
+        <button type="button" data-action="addChild">선택 node 아래에 추가</button>
+        <button type="button" data-action="addRoot">최상위에 추가</button>
+        <button type="button" data-action="create">생성 (createNode)</button>
+        <button type="button" data-action="update">선택 node 이름 갱신</button>
+        <button type="button" data-action="reparent">API 문서를 테스트 아래로</button>
+        <button type="button" data-action="remove">선택 node 삭제</button>
+        <button type="button" data-action="count">node 수</button>
+      </div>
+      <div class="example-layout">
+        <div>
+          <div id="tree" class="tree-view"></div>
+        </div>
+        <div>
+          <h2>node 정보 (데이터)</h2>
+          <pre id="state" class="state-view half"></pre>
+          <h2>로그</h2>
+          <pre id="log" class="log-view half" role="log"></pre>
+        </div>
+      </div>
+    </section>
+    <script type="module">
+      import '@daracl/ui-style/theme-vars.css';
+    </script>
+    <script type="module" src="/src/index.ts"></script>
+    <script src="./data/treeData.js"></script>
+    <script src="./asset/common.js"></script>
+    <script src="./asset/pages/addRemove.js"></script>
+  </body>
+</html>

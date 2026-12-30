@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>다중 선택 drag &amp; drop</title>
+    <link rel="stylesheet" href="./asset/examples.css" />
+  </head>
+  <body class="example-page">
+    <header class="page-header">
+      <div>
+        <a href="./index.html">DaraTree / UI 테스트</a>
+        <h1>다중 선택 drag &amp; drop</h1>
+      </div>
+    </header>
+    <section class="example-content" aria-label="예제 미리보기">
+      <p>Ctrl + click 으로 여러 node 를 선택한 뒤, 선택한 node 를 drag 하면 함께 이동합니다.</p>
+      <ul class="check-list">
+        <li>선택한 node 가 원래 순서대로 이동하고 선택 표시가 남는다.</li>
+        <li>선택하지 않은 node 를 drag 하면 그 node 만 이동한다.</li>
+        <li>부모와 자식을 함께 선택해 옮겨도 자식은 부모 아래에 남는다.</li>
+        <li>선택한 node 들의 하위로는 놓을 수 없다.</li>
+      </ul>
+      <div class="example-toolbar">
+        <button type="button" data-action="reset">처음 상태로</button>
+      </div>
+      <div class="example-layout">
+        <div>
+          <div id="tree" class="tree-view"></div>
+        </div>
+        <div>
+          <h2>node 정보 (데이터)</h2>
+          <pre id="state" class="state-view half"></pre>
+          <h2>로그</h2>
+          <pre id="log" class="log-view half" role="log"></pre>
+        </div>
+      </div>
+    </section>
+    <script type="module">
+      import '@daracl/ui-style/theme-vars.css';
+    </script>
+    <script type="module" src="/src/index.ts"></script>
+    <script src="./data/treeData.js"></script>
+    <script src="./asset/common.js"></script>
+    <script src="./asset/pages/dndMultiple.js"></script>
+  </body>
+</html>

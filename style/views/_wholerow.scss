@@ -1,0 +1,39 @@
+@use '@daracl/ui-style/themes' as themes;
+
+// selectOnWholeRow 옵션 : 줄 전체를 선택 · hover 영역으로 쓴다.
+@mixin wholeRow {
+  > .dt-whole-row {
+    .dt-node {
+      &:hover,
+      &:focus {
+        color: themes.themed(hover-accent-color);
+        background: themes.themed(hover-accent-bg);
+      }
+
+      &.dt-selected {
+        background-color: themes.themed(selected-bg);
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        .dt-node-title {
+          color: themes.themed(selected-color);
+          background-color: inherit;
+          box-shadow: unset;
+        }
+      }
+
+      &.dt-focus {
+        background-color: themes.themed(hover-accent-bg);
+        .dt-node-title {
+          color: themes.themed(hover-accent-color);
+          background-color: inherit;
+        }
+      }
+
+      &.dt-highlight {
+        .dt-node-title {
+          color: themes.themed(search-match-color) !important;
+          font-weight: bold;
+        }
+      }
+    }
+  }
+}

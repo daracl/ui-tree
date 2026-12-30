@@ -78,6 +78,25 @@ export class Checkbox {
     }
   }
 
+  /**
+   * 자식이 빠진 node 의 체크 상태를 남은 자식 기준으로 다시 계산한다. (상위 node 까지 반영한다)
+   * @param node treenode
+   */
+  public updateCheckState(node: TreeNode) {
+    if (!this.tree.config.isCheckbox) return;
+
+    if (node.childNodes.length > 0) {
+      this.parentNodeCheck(node.childNodes[0]);
+      return;
+    }
+
+    // 자식이 없으면 일부 선택 상태로 남을 수 없다.
+    if (node.checkState === CHECK_STATE.INDETERMINATE) {
+      this.setCheckBox(node.id, CHECK_STATE.UNCHECKED);
+    }
+    this.parentNodeCheck(node);
+  }
+
   private initEvt() {
     const rootElement = this.tree.getRootElement();
 

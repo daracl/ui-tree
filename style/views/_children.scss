@@ -1,0 +1,17 @@
+// 자식 영역 : 열린 node 만 표시한다.
+@mixin children {
+  .dt-children {
+    display: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  li.dt-open > .dt-children {
+    display: block;
+  }
+
+  // 닫히는 동안(접는 애니메이션)에는 자식 영역을 표시해 둔다.
+  li.dt-closing > .dt-children {
+    display: block;
+  }
+}

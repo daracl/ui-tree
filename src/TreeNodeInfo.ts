@@ -3,6 +3,7 @@ import type { TreeNode } from '@t/TreeNode';
 
 import type { Tree } from './Tree';
 import { MOVE_POSITION } from './constants';
+import { slide } from './util/animateUtils';
 import { addClass, hasClass, removeClass, setAttribute } from './util/domUtils';
 import { eventOff, eventOn, getEventKey } from './util/eventUtils';
 import nodeUtils from './util/nodeUtils';
@@ -67,7 +68,8 @@ export class TreeNodeInfo implements TreeNode {
       ? false
       : item.state?.opened === true || opts.openDepth == -1 || opts.openDepth >= this.depth;
 
-    cfg.selectedNode = item.state?.selected === true ? item : cfg.selectedNode;
+    // 선택 node 는 원본 item 이 아니라 node 로 둔다. (remove · setEdit 등을 호출한다)
+    cfg.selectedNode = item.state?.selected === true ? this : cfg.selectedNode;
   }
 
   /**
@@ -76,16 +78,12 @@ export class TreeNodeInfo implements TreeNode {
    * @param item tree node
    */
   public addChild(item: TreeNode) {
-    if (this.tree.config.allNode[item.id]) {
-      this.childNodes.splice(
-        this.childNodes.findIndex((element: any) => element.id == item.id),
-        1,
-        item,
-      );
-    } else {
-      if (this.id === item.pid) {
-        this.childNodes.push(item);
-      }
+    // findIndex 가 -1 일 때 splice 하면 마지막 자식이 바뀌므로 있는 경우에만 교체한다.
+    const idx = this.childNodes.findIndex((element: any) => element.id == item.id);
+    if (idx >= 0) {
+      this.childNodes.splice(idx, 1, item);
+    } else if (this.id === item.pid) {
+      this.childNodes.push(item);
     }
   }
 
@@ -96,7 +94,13 @@ export class TreeNodeInfo implements TreeNode {
    */
   public open(childOpenFlag?: boolean) {
     const nodeElement = nodeUtils.nodeIdToElement(this.tree.getRootElement(), this.id) as HTMLElement | null;
+
+    // 화면에서 닫혀 있던(또는 닫히는 중인) node 를 하나만 열 때 펼치는 애니메이션을 한다.
+    const isSlide = nodeElement != null && childOpenFlag !== true
+      && (!hasClass(nodeElement, 'dt-open') || hasClass(nodeElement, 'dt-closing'));
+
     if (nodeElement) {
+      removeClass(nodeElement, 'dt-closing');
       addClass(nodeElement, 'dt-open');
     }
 
@@ -118,8 +122,23 @@ export class TreeNodeInfo implements TreeNode {
     }
     const containerElement = this.tree.getContainerElement();
     if (nodeElement && containerElement) {
+      // 펼쳐진 뒤의 높이로 스크롤 위치를 계산해야 하므로 애니메이션이 끝난 뒤에 맞춘다.
+      const childElement = isSlide ? (nodeElement.querySelector(':scope>.dt-children') as HTMLElement | null) : null;
+      const afterOpen = (fn: () => void) => (childElement ? slide(childElement, true, fn) : requestAnimationFrame(fn));
+
       // Defer measurements to rAF to avoid layout thrash when many nodes open/close rapidly
-      requestAnimationFrame(() => {
+      afterOpen(() => {
+        // 기다리는 동안 닫혔거나 다시 그려져 element 가 바뀌었으면 스크롤하지 않는다.
+        if (!this.isOpen || !nodeElement.isConnected) return;
+
+        const setScrollTop = (top: number) => {
+          if (childElement && typeof containerElement.scrollTo === 'function') {
+            containerElement.scrollTo({ top, behavior: 'smooth' });
+          } else {
+            containerElement.scrollTop = top;
+          }
+        };
+
         // getBoundingClientRect 기반으로 container 상대 위치 계산
         const nodeRect = (nodeElement as HTMLElement).getBoundingClientRect();
         const containerRect = containerElement.getBoundingClientRect();
@@ -136,20 +155,20 @@ export class TreeNodeInfo implements TreeNode {
 
         // 1) 노드가 컨테이너의 위(보이지 않는 영역)에 있으면 컨테이너 최상단에 딱 맞춤 (클램프 적용)
         if (nodeTop < visibleTop) {
-          containerElement.scrollTop = clamp(nodeTop);
+          setScrollTop(clamp(nodeTop));
           return;
         }
 
         // 2) 자식 영역이 컨테이너보다 크면 노드를 최상단에 맞춤 (클램프 적용)
         if (nodeHeight >= containerHeight) {
-          containerElement.scrollTop = clamp(nodeTop);
+          setScrollTop(clamp(nodeTop));
           return;
         }
 
         // 자식 전체가 보이도록 필요한 경우 더 올림 (클램프 적용)
         if (nodeBottom > visibleBottom) {
           const requiredTop = nodeBottom - visibleBottom;
-          containerElement.scrollTop = requiredTop + visibleTop;
+          setScrollTop(requiredTop + visibleTop);
         }
       });
     }
@@ -163,7 +182,18 @@ export class TreeNodeInfo implements TreeNode {
   public close(childCloseFlag?: boolean) {
     if (this.tree.config.rootDepth <= this.depth) {
       this.isOpen = false;
-      removeClass(nodeUtils.nodeIdToElement(this.tree.getRootElement(), this.id), 'dt-open');
+
+      const nodeElement = nodeUtils.nodeIdToElement(this.tree.getRootElement(), this.id) as HTMLElement | null;
+      const childElement = nodeElement?.querySelector(':scope>.dt-children') as HTMLElement | null | undefined;
+
+      // 화면에서 열려 있던 node 를 하나만 닫을 때 접는 애니메이션을 한다.
+      // 접는 동안에는 dt-closing 으로 자식 영역을 표시해 두고, 끝나면 지운다.
+      if (nodeElement && childElement && childCloseFlag !== true && hasClass(nodeElement, 'dt-open')) {
+        addClass(nodeElement, 'dt-closing');
+        slide(childElement, false, () => removeClass(nodeElement, 'dt-closing'));
+      }
+
+      removeClass(nodeElement, 'dt-open');
     }
 
     if (childCloseFlag === true) {
@@ -179,6 +209,13 @@ export class TreeNodeInfo implements TreeNode {
    * @returns 삭제된 node
    */
   public remove(childRemoveFlag?: boolean) {
+    const cfg = this.tree.config;
+
+    // 이미 삭제된 node 는 다시 삭제하지 않는다.
+    if (cfg.allNode[this.id] !== this) {
+      return;
+    }
+
     if (childRemoveFlag === true) {
       for (let i = this.getChildLength() - 1; i >= 0; i--) {
         this.childNodes[i].remove(childRemoveFlag);
@@ -191,7 +228,16 @@ export class TreeNodeInfo implements TreeNode {
 
     this.removeElement();
 
-    delete this.tree.config.allNode[this.id];
+    delete cfg.allNode[this.id];
+    this.removeChildNodeInfo();
+
+    // 삭제된 node 가 선택 · focus node 로 남지 않게 한다.
+    if (cfg.selectedNode && cfg.allNode[cfg.selectedNode.id] !== cfg.selectedNode) {
+      cfg.selectedNode = null;
+    }
+    if (cfg.focusNode && cfg.allNode[cfg.focusNode.id] !== cfg.focusNode) {
+      cfg.focusNode = null;
+    }
 
     return {
       id: this.id,
@@ -201,16 +247,34 @@ export class TreeNodeInfo implements TreeNode {
     };
   }
 
+  /**
+   * 하위 node 정보를 전체 node 목록에서 지운다. (element 는 부모 element 와 함께 지워진다)
+   */
+  private removeChildNodeInfo() {
+    const allNode = this.tree.config.allNode;
+    for (const childNode of this.childNodes as TreeNodeInfo[]) {
+      if (allNode[childNode.id] === childNode) {
+        delete allNode[childNode.id];
+      }
+      childNode.removeChildNodeInfo();
+    }
+  }
+
   private removeElement() {
     nodeUtils.nodeIdToElement(this.tree.getRootElement(), this.id)?.remove();
 
     const parentNode = this.tree.config.allNode[this.pid];
 
     if (parentNode) {
-      parentNode.childNodes.splice(
-        parentNode.childNodes.findIndex((element: any) => element.id == this.id),
-        1,
-      );
+      // findIndex 가 -1 일 때 splice 하면 마지막 형제가 지워지므로 있는 경우에만 뺀다.
+      const idx = parentNode.childNodes.findIndex((element: any) => element.id == this.id);
+      if (idx >= 0) {
+        parentNode.childNodes.splice(idx, 1);
+
+        // 자식이 빠진 부모의 아이콘 · 접기 표시 · 체크 상태를 다시 맞춘다.
+        this.tree.changeNodeInfo(parentNode);
+        this.tree.config.checkbox.updateCheckState(parentNode);
+      }
     }
   }
 
@@ -219,11 +283,42 @@ export class TreeNodeInfo implements TreeNode {
    *
    * @param position {String} move position
    * @param moveNodeId move node id
+   * @returns {boolean} 이동 여부. 자신 · 하위 node 로 이동하거나 root node 의 앞 · 뒤로 이동하면 false
    */
-  public move(position: string, moveNodeId: any) {
-    this.removeElement(); // 현재 노드 삭제.
-
+  public move(position: string, moveNodeId: any): boolean {
     const allNode = this.tree.config.allNode;
+
+    // node 를 떼어 내기 전에 이동할 수 있는지 먼저 확인한다. (떼어 낸 뒤 실패하면 node 가 사라진다)
+    if (position !== MOVE_POSITION.PREV && position !== MOVE_POSITION.NEXT && position !== MOVE_POSITION.CHILD) {
+      throw new Error(`Invalid position: ${position}`);
+    }
+
+    const targetNode = allNode[moveNodeId];
+    if (!targetNode) {
+      throw new Error(`node not found : [${moveNodeId}] `);
+    }
+
+    // 자신이나 하위 node 로는 이동할 수 없다.
+    const visited = new Set<TreeNode>();
+    for (let node = targetNode; node && !visited.has(node); node = allNode[node.pid]) {
+      if (node === this) return false;
+      visited.add(node);
+    }
+
+    // root node 의 앞 · 뒤에는 둘 수 없다.
+    if (position !== MOVE_POSITION.CHILD && !allNode[targetNode.pid]) {
+      return false;
+    }
+
+    moveNodeId = targetNode.id;
+
+    // 이동하는 node 와 하위 node 의 선택 표시는 element 에만 있으므로 옮긴 뒤 되돌린다.
+    const rootElement = this.tree.getRootElement();
+    const selectedIds = Array.from(
+      nodeUtils.nodeIdToElement(rootElement, this.id)?.querySelectorAll('.dt-node.dt-selected') ?? [],
+    ).map((el) => nodeUtils.nodeLiElement(el)?.getAttribute('data-dt-id'));
+
+    this.removeElement(); // 현재 노드 삭제.
 
     let childNodes = [];
 
@@ -265,6 +360,17 @@ export class TreeNodeInfo implements TreeNode {
 
     this.setChildNodeDepth();
     this.tree.refresh(this.pid);
+
+    // 자식으로 옮긴 node 가 보이도록 대상 node 를 연다.
+    if (position === MOVE_POSITION.CHILD) {
+      targetNode.open();
+    }
+
+    for (const selectedId of selectedIds) {
+      addClass(nodeUtils.nodeIdToNodeElement(rootElement, selectedId), 'dt-selected');
+    }
+
+    return true;
   }
 
   /**

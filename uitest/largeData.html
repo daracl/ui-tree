@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>대량 데이터</title>
+    <link rel="stylesheet" href="./asset/examples.css" />
+  </head>
+  <body class="example-page">
+    <header class="page-header">
+      <div>
+        <a href="./index.html">DaraTree / UI 테스트</a>
+        <h1>대량 데이터</h1>
+      </div>
+    </header>
+    <section class="example-content" aria-label="예제 미리보기">
+      <p>node 수를 바꿔 가며 생성 · 전체 열기 · 검색 시간을 확인합니다.</p>
+      <ul class="check-list">
+        <li>node 수를 바꾸면 tree 를 다시 만들고 걸린 시간이 로그에 남는다.</li>
+        <li>전체 열기 뒤에도 스크롤과 drag &amp; drop 이 동작한다.</li>
+      </ul>
+      <div class="example-toolbar">
+        <label>node 수 <select id="count"><option value="1000">1,000</option><option value="5000" selected>5,000</option><option value="20000">20,000</option></select></label>
+        <button type="button" data-action="allOpen">전체 열기</button>
+        <button type="button" data-action="allClose">전체 닫기</button>
+        <button type="button" data-action="search">"99" 검색</button>
+      </div>
+      <div class="example-layout">
+        <div>
+          <div id="tree" class="tree-view"></div>
+        </div>
+        <div>
+          <h2>로그</h2>
+          <pre id="log" class="log-view" role="log"></pre>
+        </div>
+      </div>
+    </section>
+    <script type="module">
+      import '@daracl/ui-style/theme-vars.css';
+    </script>
+    <script type="module" src="/src/index.ts"></script>
+    <script src="./data/treeData.js"></script>
+    <script src="./asset/common.js"></script>
+    <script src="./asset/pages/largeData.js"></script>
+  </body>
+</html>

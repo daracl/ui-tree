@@ -38,8 +38,8 @@
     "./umd": {
       "import": "./dist/daracl.tree.umd.js"
     },
-    "./dist/": "./dist/",
-    "./style/": "./style/"
+    "./dist/*": "./dist/*",
+    "./style/*": "./style/*"
   },
   "files": [
     "dist",
@@ -53,10 +53,10 @@
     "registry": "https://registry.npmjs.org"
   },
   "peerDependencies": {
-    "@daracl/core": "^0.0.13"
+    "@daracl/core": ">=0.0.16 <0.1.0"
   },
   "dependencies": {
-    "@daracl/ui-style": "^0.0.8"
+    "@daracl/ui-style": ">=0.0.8 <0.1.0"
   },
   "devDependencies": {
     "@daracl/core": "^0.0.16",
@@ -75,7 +75,7 @@
     "vite": "~7.3.7"
   },
   "scripts": {
-    "prepack": "pnpm run build",
+    "prepublishOnly": "pnpm run build",
     "build": "pnpm run build:escjs && pnpm run build:umd && pnpm run mergenclean",
     "build:umd": "vite build --config vite.config.umd.js --mode production && vite build --config vite.config.umd.js --mode development",
     "build:escjs": "vite build --config vite.config.js --mode production && vite build --config vite.config.js --mode development",
@@ -84,7 +84,6 @@
     "dev": "vite",
     "preview": "vite preview",
     "docs:gen": "typedoc --tsconfig tsconfig.doc.json",
-    "dts:gen": "tsc src/index.ts --declaration --emitDeclarationOnly --outDir dist",
     "test": "jest",
     "pwtest": "playwright test",
     "clean:unmin": "node scripts/build-files.mjs clean-unmin",
@@ -99,17 +98,5 @@
     "audit:security": "pnpm audit --prod",
     "audit:security:all": "pnpm audit"
   },
-  "packageManager": "pnpm@12.28.0",
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
-  }
+  "packageManager": "pnpm@12.28.0"
 }

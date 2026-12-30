@@ -43,6 +43,8 @@ export class Dnd {
   private overElementTop: number = 0;
   private overElementOffsetTop: number = 0;
   private dragPostion: string = '';
+  // dragPostion 을 계산한 대상 node. 대상이 바뀌면 같은 위치라도 다시 계산한다.
+  private positionNode: TreeNode | null = null;
   private measurementScheduled: boolean = false;
   private pendingMeasureElement: Element | null = null;
 
@@ -75,6 +77,11 @@ export class Dnd {
       rootElement,
       'mousedown touchstart',
       (e: Event, ele: Element) => {
+        // 창 밖에서 버튼을 놓아 끝나지 않은 drag 가 있으면 정리한다.
+        if (this.tree.config.isNodeDrag) {
+          this.cancelDrag();
+        }
+
         this.tree.config.isDndMouseDown = true;
 
         const evtPos = getEventPosition(e);
@@ -82,13 +89,35 @@ export class Dnd {
         this.dragElement = ele as HTMLElement;
         this.dragNode = nodeUtils.elementToTreeNode(ele, this.tree);
 
-        this.selectNodes = [this.dragNode, ...this.tree.getSelectNodes()];
+        this.selectNodes = this.getDragNodes(this.dragNode);
 
         this.overElementTop = evtPos.y;
         this.mouseOverEle = this.dragElement;
         this.enterNode = this.dragNode;
 
+        // 이전 mousedown 에서 등록한 dragstart 를 지우고 다시 등록한다. (클릭할 때마다 쌓이지 않게 한다)
+        eventOff(document, 'dragstart');
         eventOn(document, 'dragstart', (startEvt: any) => {
+          // 이 tree 의 node 를 drag 할 때만 처리한다. (페이지의 다른 요소 drag 를 취소하지 않는다)
+          if (!(startEvt.target instanceof Node) || !rootElement.contains(startEvt.target)) {
+            return;
+          }
+
+          const plugins = this.tree.options.plugins;
+
+          // drag 표시를 켜기 전에 확인한다. (false 면 drag helper 가 화면에 남지 않는다)
+          if (plugins?.dnd?.start) {
+            if (
+              plugins.dnd.start({
+                item: this.dragNode,
+                selectNodes: this.selectNodes,
+                evt: startEvt,
+              }) === false
+            ) {
+              return false;
+            }
+          }
+
           if (!this.tree.config.isNodeDrag) {
             if (!this.initFlag) {
               this.initFlag = true;
@@ -100,20 +129,6 @@ export class Dnd {
             this.tree.config.isNodeDrag = true;
             this.dragHelper.textContent = this.dragNode.text;
             addClass(this.dragHelper, 'dt-dragging');
-          }
-
-          const plugins = this.tree.options.plugins;
-
-          if (plugins?.dnd?.start) {
-            if (
-              plugins.dnd.start({
-                item: this.dragNode,
-                selectNodes: this.selectNodes,
-                evt: startEvt,
-              }) === false
-            ) {
-              return false;
-            }
           }
 
           eventOn(document, 'touchmove mousemove', (e: Event) => {
@@ -157,8 +172,30 @@ export class Dnd {
     });
 
     eventOn(rootElement, 'mouseup touchend', (e: UIEvent) => {
-      this.tree.config.isNodeDrag = false;
+      // isNodeDrag 는 document 의 mouseup(this.mouseup)에서 끈다.
+      // 여기서 끄면 뒤에 실행되는 node click 처리가 drop 을 click 으로 처리한다.
       this.tree.config.isDndMouseDown = false;
+    });
+  }
+
+  /**
+   * 함께 이동할 node 목록.
+   * drag 한 node 가 선택되어 있을 때만 선택 node 전체를 이동하고, 아니면 drag 한 node 만 이동한다.
+   * 상위 node 가 함께 선택된 node 는 상위 node 를 따라가므로 제외한다.
+   */
+  private getDragNodes(dragNode: TreeNode): TreeNode[] {
+    const selectNodes = this.tree.getSelectNodes().filter((node) => node && node !== this.tree.config.rootNode);
+
+    if (!selectNodes.includes(dragNode)) {
+      return [dragNode];
+    }
+
+    const allNode = this.tree.config.allNode;
+    return selectNodes.filter((node) => {
+      for (let parentNode = allNode[node.pid]; parentNode; parentNode = allNode[parentNode.pid]) {
+        if (selectNodes.includes(parentNode)) return false;
+      }
+      return true;
     });
   }
 
@@ -246,22 +283,25 @@ export class Dnd {
       }
     }
 
+    // 대상 node 가 바뀌면 같은 위치(prev · next · child)라도 다시 계산한다.
+    const isNodeChange = this.positionNode !== enterNode;
+
     if (this.overElementTop + this.lineViewHeight >= evtPos.y) {
-      if (this.dragPostion != MOVE_POSITION.PREV) {
+      if (isNodeChange || this.dragPostion != MOVE_POSITION.PREV) {
         this.helperLine.style.top = `${this.overElementOffsetTop}px`;
 
         this.setDragHelper(MOVE_POSITION.PREV);
       }
     } else if (this.overElementTop + this.nodeHeight - this.lineViewHeight <= evtPos.y) {
-      if (this.dragPostion != MOVE_POSITION.NEXT) {
+      if (isNodeChange || this.dragPostion != MOVE_POSITION.NEXT) {
         this.helperLine.style.top = `${this.overElementOffsetTop + this.nodeHeight}px`;
         this.setDragHelper(MOVE_POSITION.NEXT);
       }
     } else {
-      if (this.dragPostion != MOVE_POSITION.CHILD) {
+      this.hideHelperLine();
+      if (isNodeChange || this.dragPostion != MOVE_POSITION.CHILD) {
         this.setDragHelper(MOVE_POSITION.CHILD);
       }
-      this.hideHelperLine();
     }
   }
 
@@ -269,7 +309,15 @@ export class Dnd {
     let isChild = false;
 
     if (position != MOVE_POSITION.CHILD) {
-      const childNode = this.tree.config.allNode[this.enterNode.pid].childNodes;
+      const parentNode = this.tree.config.allNode[this.enterNode.pid];
+
+      // root node 의 앞 · 뒤에는 둘 수 없다.
+      if (!parentNode) {
+        this.setNotAllowed();
+        return;
+      }
+
+      const childNode = parentNode.childNodes;
       let checkNode;
 
       for (let i = 0; i < childNode.length; i++) {
@@ -287,7 +335,7 @@ export class Dnd {
       }
 
       if (checkNode && checkNode.id === this.dragNode.id) {
-        this.dragPostion = MOVE_POSITION.IGNORE;
+        this.setNotAllowed();
         return;
       }
 
@@ -298,7 +346,7 @@ export class Dnd {
       // console.log('position: ', this.enterNode.id, this.dragNode.pid)
 
       if (this.enterNode.id === this.dragNode.pid) {
-        this.dragPostion = MOVE_POSITION.IGNORE;
+        this.setNotAllowed();
         return;
       }
     }
@@ -308,6 +356,7 @@ export class Dnd {
     }
 
     this.dragPostion = position;
+    this.positionNode = this.enterNode;
     addClass(this.dragHelper, isChild ? 'dt-drop-child' : 'dt-drop-allowed');
   }
 
@@ -318,7 +367,11 @@ export class Dnd {
     removeClass(this.dragHelper, 'dt-dragging');
     eventOff(document, 'touchmove mousemove dragstart mouseup touchend mouseup');
 
-    if (this.dragPostion === MOVE_POSITION.IGNORE) return;
+    // 위치를 계산한 node 와 현재 대상 node 가 다르면(이동 직후 바로 놓은 경우) 옮기지 않는다.
+    if (this.dragPostion === MOVE_POSITION.IGNORE || this.positionNode !== this.enterNode) {
+      this.setNotAllowed();
+      return;
+    }
 
     const dragNode = this.dragNode;
     const dropNode = this.enterNode;
@@ -339,14 +392,34 @@ export class Dnd {
 
     const dropNodeId = dropNode.id;
 
-    // for (let i = this.selectNodes.length - 1; i >= 0; i--) {
-    for (let i = 0; i < this.selectNodes.length; i++) {
-      const selectNode = this.selectNodes[i];
-      selectNode.move(position, dropNodeId);
+    // 같은 자리에 차례로 끼워 넣는 위치(next, child 의 first)는 뒤에서부터 옮겨야 원래 순서가 유지된다.
+    const isReverse
+      = position === MOVE_POSITION.NEXT || (position === MOVE_POSITION.CHILD && plugins?.dnd?.inside === 'first');
+    const moveNodes = isReverse ? [...this.selectNodes].reverse() : this.selectNodes;
+
+    for (const moveNode of moveNodes) {
+      // drag 중에 삭제된 node 는 옮기지 않는다.
+      if (this.tree.config.allNode[moveNode.id] === moveNode) {
+        moveNode.move(position, dropNodeId);
+      }
     }
 
     // dragNode.move(position, dropNode.id)
     this.setNotAllowed();
+  }
+
+  /**
+   * 끝나지 않은 drag 상태를 정리한다.
+   */
+  private cancelDrag() {
+    this.tree.config.isNodeDrag = false;
+    this.mouseOverEle = null;
+    eventOff(document, 'touchmove mousemove mouseup touchend');
+
+    if (this.initFlag) {
+      removeClass(this.dragHelper, 'dt-dragging');
+      this.setNotAllowed();
+    }
   }
 
   /**
@@ -355,6 +428,7 @@ export class Dnd {
   setNotAllowed() {
     this.hideHelperLine();
     this.dragPostion = MOVE_POSITION.IGNORE;
+    this.positionNode = null;
     removeClass(this.dragHelper, 'dt-drop-allowed dt-drop-child');
   }
 }

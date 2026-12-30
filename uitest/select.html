@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>node 선택</title>
+    <link rel="stylesheet" href="./asset/examples.css" />
+  </head>
+  <body class="example-page">
+    <header class="page-header">
+      <div>
+        <a href="./index.html">DaraTree / UI 테스트</a>
+        <h1>node 선택</h1>
+      </div>
+    </header>
+    <section class="example-content" aria-label="예제 미리보기">
+      <p>단일 선택과 다중 선택(Ctrl + click), setSelectNode · getSelectNodes 를 확인합니다.</p>
+      <ul class="check-list">
+        <li>다중 선택을 켜면 Ctrl + click 으로 선택을 더하거나 뺀다.</li>
+        <li>setSelectNode 는 닫힌 상위 node 를 열고 선택한 node 로 스크롤한다.</li>
+        <li>getSelectNodes 결과가 화면의 선택 표시와 같다.</li>
+      </ul>
+      <div class="example-toolbar">
+        <label><input id="multiple" type="checkbox" /> 다중 선택 (multiple)</label>
+        <button type="button" data-action="get">선택한 node</button>
+        <button type="button" data-action="set">dateUtils.ts 선택</button>
+      </div>
+      <div class="example-layout">
+        <div>
+          <div id="tree" class="tree-view"></div>
+        </div>
+        <div>
+          <h2>로그</h2>
+          <pre id="log" class="log-view" role="log"></pre>
+        </div>
+      </div>
+    </section>
+    <script type="module">
+      import '@daracl/ui-style/theme-vars.css';
+    </script>
+    <script type="module" src="/src/index.ts"></script>
+    <script src="./data/treeData.js"></script>
+    <script src="./asset/common.js"></script>
+    <script src="./asset/pages/select.js"></script>
+  </body>
+</html>

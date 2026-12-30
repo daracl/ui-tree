@@ -87,6 +87,9 @@ export class Tree {
 
   private treeNodeRenderer: TreeNodeRenderer;
 
+  // 부모가 아직 추가되지 않은 item (부모 id → item 목록). 부모가 추가될 때 붙인다.
+  private pendingItems = new Map<string, any[]>();
+
   constructor(selector: string, options: Options) {
     const containerElement = document.querySelector<HTMLElement>(selector);
     if (!containerElement) {
@@ -278,16 +281,57 @@ export class Tree {
    */
   public addNode(nodeItem: any[] | any, parentId?: any, options?: any) {
     const nodeArr = isArray(nodeItem) ? [...nodeItem] : [nodeItem];
+    const rootNode = this.config.rootNode;
 
-    const rootNodeId = this.config.rootNode.id;
+    // 자식 목록이 바뀐 node (다시 그릴 대상)
+    const changedNodes = new Set<TreeNode>();
     for (const node of nodeArr) {
-      this.treeGrid(node, parentId);
+      this.treeGrid(node, parentId, changedNodes);
     }
-    parentId = isUndefined(parentId) ? rootNodeId : parentId;
 
-    this.render(parentId);
+    // 처음에는 root 부터 전체를 그린다.
+    if (!this.isInit) {
+      this.render(rootNode.id);
+      rootNode.open();
+      return;
+    }
 
-    this.config.allNode[parentId]?.open();
+    // 다시 그릴 node 의 상위 node 도 대상이면 상위 node 를 그릴 때 함께 그려진다.
+    const renderNodes = [...changedNodes].filter((node) => !this.hasParentIn(node, changedNodes));
+    for (const node of renderNodes) {
+      this.render(node.id);
+    }
+
+    // 추가한 node 가 보이도록 부모를 연다. (이번에 함께 추가한 node 는 자신의 열림 상태를 따른다)
+    const addIds = new Set(nodeArr.map((node) => String(node[this.options.itemKey.id])));
+    const openNodes = new Set<TreeNode>();
+    for (const node of nodeArr) {
+      const addNode = this.config.allNode[node[this.options.itemKey.id]];
+      const parentNode = addNode ? this.config.allNode[addNode.pid] : undefined;
+      if (parentNode && !addIds.has(String(parentNode.id))) {
+        openNodes.add(parentNode);
+      }
+    }
+    if (openNodes.size < 1 && !isUndefined(parentId)) {
+      this.config.allNode[parentId]?.open();
+    }
+    for (const node of openNodes) {
+      node.open();
+    }
+  }
+
+  /**
+   * 상위 node 가 nodes 에 들어 있는지 여부
+   */
+  private hasParentIn(node: TreeNode, nodes: Set<TreeNode>): boolean {
+    const visited = new Set<TreeNode>();
+    let parentNode = this.config.allNode[node.pid];
+    while (parentNode && !visited.has(parentNode)) {
+      if (nodes.has(parentNode)) return true;
+      visited.add(parentNode);
+      parentNode = this.config.allNode[parentNode.pid];
+    }
+    return false;
   }
 
   public createNode(nodeInfo: any) {
@@ -310,48 +354,91 @@ export class Tree {
     return nodeInfo;
   }
 
-  private treeGrid(node: any, parentId?: any) {
+  private treeGrid(node: any, parentId?: any, changedNodes: Set<TreeNode> = new Set()) {
     const pid = parentId ?? node[this.options.itemKey.pid];
     const id = node[this.options.itemKey.id];
 
     if (this.config.rootNode.id === id) {
       this.config.rootNode.text = node[this.options.itemKey.text];
       this.config.rootNode.orgin = node;
+      changedNodes.add(this.config.rootNode);
 
-      if (node.children && node.children.length > 0) {
-        for (const childNode of node.children) {
-          this.treeGrid(childNode);
-        }
-      }
+      this.addChildItems(node, id, changedNodes);
+      return;
+    }
+
+    const parentNode = this.config.allNode[pid];
+
+    // 부모가 아직 없으면(자식이 부모보다 먼저 온 flat 데이터) 보관했다가 부모가 추가될 때 붙인다.
+    if (!parentNode) {
+      const pendingKey = String(pid);
+      const items = (this.pendingItems.get(pendingKey) ?? []).filter((item) => String(item[this.options.itemKey.id]) !== String(id));
+      items.push(node);
+      this.pendingItems.set(pendingKey, items);
       return;
     }
 
     let addNodeItem;
     if (this.config.allNode[id]) {
       addNodeItem = this.config.allNode[id];
+
+      // 표시 정보를 새 item 값으로 바꾼다. (열림 · 체크 상태는 유지한다)
+      const itemKey = this.options.itemKey;
+      addNodeItem.text = node[itemKey.text];
+      addNodeItem.icon = node[itemKey.icon];
+      addNodeItem.url = node.url;
+      addNodeItem.target = node.target;
+      if (typeof node.state?.folder === 'boolean') {
+        addNodeItem.stateFolder = node.state.folder;
+      }
+
+      // 부모가 바뀌면 이전 부모의 자식 목록에서 뺀다. (두 부모에 중복되지 않게 한다)
+      const oldParentNode = this.config.allNode[addNodeItem.pid];
+      if (oldParentNode && oldParentNode !== parentNode) {
+        const idx = oldParentNode.childNodes.indexOf(addNodeItem);
+        if (idx >= 0) {
+          oldParentNode.childNodes.splice(idx, 1);
+        }
+        changedNodes.add(oldParentNode);
+        addNodeItem.depth = parentNode.depth + 1;
+        addNodeItem.setChildNodeDepth();
+      }
+
       addNodeItem.pid = pid;
       addNodeItem.orgin = node;
     } else {
       addNodeItem = new TreeNodeInfo(node, pid, this);
     }
 
-    const parentNode = this.config.allNode[pid];
+    parentNode.addChild(addNodeItem);
+    changedNodes.add(parentNode);
 
-    if (parentNode) {
-      parentNode.addChild(addNodeItem);
-
-      if (parentNode.checkState == CHECK_STATE.CHECKED) {
-        addNodeItem.checkState = CHECK_STATE.CHECKED;
-      }
-    } else {
-      this.config.rootNode.addChild(addNodeItem);
+    if (parentNode.checkState == CHECK_STATE.CHECKED) {
+      addNodeItem.checkState = CHECK_STATE.CHECKED;
     }
 
     this.config.allNode[id] = addNodeItem;
 
+    this.addChildItems(node, id, changedNodes);
+
+    // 이 node 를 기다리던 item 을 붙인다.
+    const pendingKey = String(id);
+    const pendingItems = this.pendingItems.get(pendingKey);
+    if (pendingItems) {
+      this.pendingItems.delete(pendingKey);
+      for (const pendingItem of pendingItems) {
+        this.treeGrid(pendingItem, id, changedNodes);
+      }
+    }
+  }
+
+  /**
+   * item 의 children 을 추가한다. children 의 item 에 pid 가 없으면 감싸고 있는 node 를 부모로 한다.
+   */
+  private addChildItems(node: any, id: any, changedNodes: Set<TreeNode>) {
     if (node.children && node.children.length > 0) {
       for (const childNode of node.children) {
-        this.treeGrid(childNode);
+        this.treeGrid(childNode, childNode[this.options.itemKey.pid] ?? id, changedNodes);
       }
     }
   }
@@ -378,15 +465,21 @@ export class Tree {
       // init tree element
       this.rootElement.appendChild(liElement);
     } else {
-      if (isBlank(id)) {
-        return;
-      }
-
+      // root node 의 id 는 빈 값('')일 수 있으므로 id 가 비었는지가 아니라 node 가 있는지로 판단한다.
       renderNode = this.config.allNode[id];
+
+      if (!renderNode) return;
 
       const renderNodeElement = nodeUtils.nodeIdToElement(this.rootElement, renderNode.id) as HTMLElement;
 
       if (!renderNodeElement) return;
+
+      // 선택 · focus 표시는 element 에만 있으므로 다시 그린 뒤 되돌린다.
+      const stateIds = (className: string) =>
+        Array.from(renderNodeElement.querySelectorAll(`.dt-node.${className}`)).map((el) =>
+          nodeUtils.nodeLiElement(el)?.getAttribute('data-dt-id'));
+      const selectedIds = stateIds('dt-selected');
+      const focusIds = stateIds('dt-focus');
 
       const childNodeElemnt = renderNodeElement.querySelector(':scope>.dt-children');
 
@@ -407,6 +500,13 @@ export class Tree {
       }
 
       this.setNodeContent(renderNode);
+
+      for (const selectedId of selectedIds) {
+        addClass(nodeUtils.nodeIdToNodeElement(this.rootElement, selectedId), 'dt-selected');
+      }
+      for (const focusId of focusIds) {
+        addClass(nodeUtils.nodeIdToNodeElement(this.rootElement, focusId), 'dt-focus');
+      }
     }
 
     this.config.checkbox.setNodeCheck(renderNode);
@@ -419,33 +519,15 @@ export class Tree {
    * @param {TreeNode} changeNodeInfo
    */
   public changeNodeInfo = (changeNodeInfo: TreeNode) => {
-    const changeElement = this.rootElement.querySelector(nodeIdSelector(changeNodeInfo.id));
+    // 하위 node 의 element 를 바꾸지 않도록 자신의 node element 안에서만 찾는다.
+    const spanEle = this.rootElement.querySelector(`${nodeIdSelector(changeNodeInfo.id)}>.dt-node .dt-node-title > span`);
 
-    if (changeElement) {
-      const spanEle = changeElement?.querySelector('.dt-node-title > span');
-
-      if (spanEle) {
-        spanEle.textContent = changeNodeInfo.text;
-      }
-
-      // 아이콘 활성화 일경우 아이콘 변경.
-      if (this.options.enableIcon) {
-        const iconElement = changeElement.querySelector('i.dt-icon');
-        const icon = nodeUtils.getIcon(changeNodeInfo);
-        if (!hasClass(iconElement, icon)) {
-          removeClass(iconElement, 'dt-folder dt-file');
-          addClass(iconElement, icon);
-        }
-      }
-
-      if (nodeUtils.isFolder(changeNodeInfo) && changeElement.querySelector('.dt-expander.dt-visible') == null) {
-        // 폴더가 아닐 경우 폴더로 변경.
-        addClass(changeElement.querySelector('.dt-expander'), 'dt-visible');
-      } else if (!nodeUtils.isFolder(changeNodeInfo) && changeElement.querySelector('.dt-expander.dt-visible')) {
-        // 폴더일 경우 일반 노드로 변경.
-        removeClass(changeElement.querySelector('.dt-expander'), 'dt-visible');
-      }
+    if (spanEle) {
+      spanEle.textContent = changeNodeInfo.text;
     }
+
+    // 아이콘 · 접기 표시 변경.
+    this.setNodeContent(changeNodeInfo);
   };
 
   private setNodeContent(selectedNode: TreeNode) {

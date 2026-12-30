@@ -1,0 +1,30 @@
+// 접기 · 펼치기 화살표
+@mixin expander {
+  .dt-node .dt-expander {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: top;
+    width: 20px;
+    height: 24px;
+    line-height: 24px;
+
+    &.dt-visible {
+      transition: transform 0.18s ease-out;
+      background-size: 14px 14px;
+      background-position: center center;
+      background-repeat: no-repeat;
+      background-image: url('data:image/svg+xml;utf8,<svg style="width: 14px;height: 14px;fill: rgb(142, 142, 142);" viewBox="0 0 320 512" xmlns="http://www.w3.org/2000/svg"><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"></path></svg>');
+    }
+  }
+
+  // 열린 node 는 화살표를 아래로 돌린다. (expander 는 .dt-node > span 안에 있다)
+  li.dt-open > .dt-node .dt-expander.dt-visible {
+    transform: rotate(90deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dt-expander.dt-visible {
+      transition: none;
+    }
+  }
+}

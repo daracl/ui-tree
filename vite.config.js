@@ -37,11 +37,7 @@ export default defineConfig(({ mode }) => {
           propertyReadSideEffects: false,
           tryCatchDeoptimization: false,
         },
-        external: [
-          '@daracl/core',
-          '@daracl/toast',
-          '@daracl/tree',
-        ],
+        external: ['@daracl/core', '@daracl/core/utils'],
         output: {
           banner: topBanner,
           extend: true,

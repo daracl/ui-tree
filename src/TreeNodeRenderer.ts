@@ -99,6 +99,9 @@ export class TreeNodeRenderer {
         const ulElement = this.createChildNodeElement(childNode);
         ulElement.appendChild(this.getNodeRender(childNode));
         liElement.appendChild(ulElement);
+      } else {
+        // 자식을 그리지 않았으므로 열 때 다시 그리게 한다.
+        childNode.renderChildLength = 0;
       }
 
       nodeFragmentElement.appendChild(liElement);

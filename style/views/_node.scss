@@ -1,0 +1,68 @@
+@use '@daracl/ui-style/themes' as themes;
+
+// node 한 줄 : 상태(선택 · focus · 검색 강조)와 제목 · 이름 편집 input
+@mixin node {
+  .dt-node {
+    position: relative;
+    vertical-align: middle;
+    line-height: 24px;
+    height: 24px;
+    overflow: hidden;
+
+    &.dt-open-active {
+      .dt-node-title {
+        color: themes.themed(selected-color);
+        background: themes.themed(selected-bg);
+      }
+    }
+
+    > span:hover,
+    > span:focus {
+      .dt-node-title {
+        color: themes.themed(hover-accent-color);
+        background: themes.themed(hover-accent-bg);
+      }
+    }
+
+    &.dt-selected {
+      .dt-node-title {
+        color: themes.themed(selected-color);
+        background-color: themes.themed(selected-bg);
+        box-shadow: inset 0 -4px 6px rgba(0, 0, 0, 0.1);
+      }
+    }
+
+    &.dt-focus {
+      .dt-node-title {
+        color: themes.themed(hover-accent-color);
+        background-color: themes.themed(hover-accent-bg);
+      }
+    }
+
+    &.dt-highlight {
+      .dt-node-title {
+        color: themes.themed(search-match-color) !important;
+        font-weight: bold;
+      }
+    }
+
+    .dt-node-title {
+      cursor: pointer;
+      display: inline-flex;
+      text-decoration: none;
+      vertical-align: top;
+      color: themes.themed(font-color);
+      line-height: 24px;
+      height: 24px;
+      padding: 0 5px 0 0;
+
+      &.dt-edit > span {
+        display: none;
+      }
+
+      .dt-input {
+        width: 100px;
+      }
+    }
+  }
+}

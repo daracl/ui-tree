@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>줄 전체 선택</title>
+    <link rel="stylesheet" href="./asset/examples.css" />
+  </head>
+  <body class="example-page">
+    <header class="page-header">
+      <div>
+        <a href="./index.html">DaraTree / UI 테스트</a>
+        <h1>줄 전체 선택</h1>
+      </div>
+    </header>
+    <section class="example-content" aria-label="예제 미리보기">
+      <p>selectOnWholeRow 를 켜면 이름뿐 아니라 줄 전체가 hover · 선택 영역이 됩니다.</p>
+      <ul class="check-list">
+        <li>왼쪽은 줄 전체, 오른쪽은 이름 부분만 강조된다.</li>
+        <li>두 tree 모두 drag &amp; drop 이 된다.</li>
+      </ul>
+      <div class="example-layout">
+        <div>
+          <h2>selectOnWholeRow: true</h2>
+          <div id="tree" class="tree-view"></div>
+        </div>
+        <div>
+          <h2>selectOnWholeRow: false</h2>
+          <div id="tree2" class="tree-view"></div>
+        </div>
+      </div>
+    </section>
+    <script type="module">
+      import '@daracl/ui-style/theme-vars.css';
+    </script>
+    <script type="module" src="/src/index.ts"></script>
+    <script src="./data/treeData.js"></script>
+    <script src="./asset/common.js"></script>
+    <script src="./asset/pages/wholeRow.js"></script>
+  </body>
+</html>

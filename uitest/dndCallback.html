@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>drag &amp; drop 콜백</title>
+    <link rel="stylesheet" href="./asset/examples.css" />
+  </head>
+  <body class="example-page">
+    <header class="page-header">
+      <div>
+        <a href="./index.html">DaraTree / UI 테스트</a>
+        <h1>drag &amp; drop 콜백</h1>
+      </div>
+    </header>
+    <section class="example-content" aria-label="예제 미리보기">
+      <p>start · drop 콜백에서 false 를 돌려주면 drag 를 시작하지 않거나 이동하지 않습니다.</p>
+      <ul class="check-list">
+        <li>"(잠금)" node 는 drag 표시가 나타나지 않는다 (start 가 false).</li>
+        <li>파일 아래로 놓으면 이동하지 않는다 (drop 이 false).</li>
+        <li>막힌 뒤에도 다른 node 의 drag · 클릭이 정상 동작한다.</li>
+      </ul>
+      <div class="example-layout">
+        <div>
+          <div id="tree" class="tree-view"></div>
+        </div>
+        <div>
+          <h2>node 정보 (데이터)</h2>
+          <pre id="state" class="state-view half"></pre>
+          <h2>로그</h2>
+          <pre id="log" class="log-view half" role="log"></pre>
+        </div>
+      </div>
+    </section>
+    <script type="module">
+      import '@daracl/ui-style/theme-vars.css';
+    </script>
+    <script type="module" src="/src/index.ts"></script>
+    <script src="./data/treeData.js"></script>
+    <script src="./asset/common.js"></script>
+    <script src="./asset/pages/dndCallback.js"></script>
+  </body>
+</html>

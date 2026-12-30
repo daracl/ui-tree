@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>children 중첩 데이터</title>
+    <link rel="stylesheet" href="./asset/examples.css" />
+  </head>
+  <body class="example-page">
+    <header class="page-header">
+      <div>
+        <a href="./index.html">DaraTree / UI 테스트</a>
+        <h1>children 중첩 데이터</h1>
+      </div>
+    </header>
+    <section class="example-content" aria-label="예제 미리보기">
+      <p>children 으로 중첩한 데이터입니다. 자식 item 에 pid 가 없으면 감싸고 있는 node 가 부모가 됩니다.</p>
+      <ul class="check-list">
+        <li>오른쪽 데이터의 중첩 구조와 tree 가 같다.</li>
+        <li>pid 가 없는 자식 item 이 빠지지 않고 모두 나온다 (node 17개).</li>
+      </ul>
+      <div class="example-layout">
+        <div>
+          <div id="tree" class="tree-view"></div>
+          <h2 style="margin-top: 12px">node 정보 (데이터)</h2>
+          <pre id="state" class="state-view half"></pre>
+        </div>
+        <div>
+          <h2>입력 데이터</h2>
+          <pre id="log" class="log-view" style="height: 652px"></pre>
+        </div>
+      </div>
+    </section>
+    <script type="module">
+      import '@daracl/ui-style/theme-vars.css';
+    </script>
+    <script type="module" src="/src/index.ts"></script>
+    <script src="./data/treeData.js"></script>
+    <script src="./asset/common.js"></script>
+    <script src="./asset/pages/nestedData.js"></script>
+  </body>
+</html>

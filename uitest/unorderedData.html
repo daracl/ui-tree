@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>순서가 섞인 flat 데이터</title>
+    <link rel="stylesheet" href="./asset/examples.css" />
+  </head>
+  <body class="example-page">
+    <header class="page-header">
+      <div>
+        <a href="./index.html">DaraTree / UI 테스트</a>
+        <h1>순서가 섞인 flat 데이터</h1>
+      </div>
+    </header>
+    <section class="example-content" aria-label="예제 미리보기">
+      <p>자식이 부모보다 먼저 오는 flat 데이터입니다. 부모가 아직 없는 item 은 보관해 두었다가 부모가 추가될 때 붙입니다.</p>
+      <ul class="check-list">
+        <li>item 순서가 뒤집혀 있어도 모든 node 가 부모 아래에 나온다.</li>
+        <li>처음에는 "나중에 붙는 node" 가 보이지 않는다.</li>
+        <li>"부모 추가" 를 누르면 부모와 함께 나타난다.</li>
+      </ul>
+      <div class="example-toolbar">
+        <button type="button" data-action="addParent">부모 추가 (late)</button>
+      </div>
+      <div class="example-layout">
+        <div>
+          <div id="tree" class="tree-view"></div>
+        </div>
+        <div>
+          <h2>node 정보 (데이터)</h2>
+          <pre id="state" class="state-view half"></pre>
+          <h2>로그</h2>
+          <pre id="log" class="log-view half" role="log"></pre>
+        </div>
+      </div>
+    </section>
+    <script type="module">
+      import '@daracl/ui-style/theme-vars.css';
+    </script>
+    <script type="module" src="/src/index.ts"></script>
+    <script src="./data/treeData.js"></script>
+    <script src="./asset/common.js"></script>
+    <script src="./asset/pages/unorderedData.js"></script>
+  </body>
+</html>

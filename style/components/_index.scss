@@ -1,0 +1,11 @@
+@use './icon';
+@use './checkbox';
+@use './expander';
+@use './loader';
+
+@mixin all {
+  @include icon.icon;
+  @include checkbox.checkbox;
+  @include expander.expander;
+  @include loader.loader;
+}

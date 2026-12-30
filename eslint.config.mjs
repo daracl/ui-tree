@@ -1,5 +1,5 @@
 // ESLint 설정: 공통 규칙은 @daracl/lint-config 에서 관리한다.
-// 코드 포맷도 ESLint(@stylistic) 가 맡는다(Prettier 미사용). 값은 기존 .prettierrc 에 맞췄다.
+// 코드 포맷도 ESLint(@stylistic) 가 맡는다(Prettier 미사용). (2칸 · 작은따옴표 · 세미콜론 · 여러 줄 끝 쉼표)
 import daracl from '@daracl/lint-config/eslint';
 
 export default daracl(

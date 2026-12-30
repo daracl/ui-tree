@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>이름 편집</title>
+    <link rel="stylesheet" href="./asset/examples.css" />
+  </head>
+  <body class="example-page">
+    <header class="page-header">
+      <div>
+        <a href="./index.html">DaraTree / UI 테스트</a>
+        <h1>이름 편집</h1>
+      </div>
+    </header>
+    <section class="example-content" aria-label="예제 미리보기">
+      <p>더블 클릭 또는 F2 로 이름을 편집합니다. before · after 콜백으로 편집을 막거나 값을 바꿉니다.</p>
+      <ul class="check-list">
+        <li>README.md 는 편집 input 이 열리지 않는다 (before 가 false).</li>
+        <li>이름을 비우고 Enter 를 누르면 편집 상태가 유지된다 (after 가 false).</li>
+        <li>앞뒤 공백은 지워진 값으로 바뀐다 (after 가 돌려준 값).</li>
+      </ul>
+      <div class="example-layout">
+        <div>
+          <div id="tree" class="tree-view"></div>
+        </div>
+        <div>
+          <h2>로그</h2>
+          <pre id="log" class="log-view" role="log"></pre>
+        </div>
+      </div>
+    </section>
+    <script type="module">
+      import '@daracl/ui-style/theme-vars.css';
+    </script>
+    <script type="module" src="/src/index.ts"></script>
+    <script src="./data/treeData.js"></script>
+    <script src="./asset/common.js"></script>
+    <script src="./asset/pages/edit.js"></script>
+  </body>
+</html>

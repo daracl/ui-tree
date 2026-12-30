@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>열기 · 닫기</title>
+    <link rel="stylesheet" href="./asset/examples.css" />
+  </head>
+  <body class="example-page">
+    <header class="page-header">
+      <div>
+        <a href="./index.html">DaraTree / UI 테스트</a>
+        <h1>열기 · 닫기</h1>
+      </div>
+    </header>
+    <section class="example-content" aria-label="예제 미리보기">
+      <p>node 하나를 여닫을 때는 펼침 · 접힘 애니메이션을 하고, 전체 열기 · 닫기는 바로 처리합니다.</p>
+      <ul class="check-list">
+        <li>화살표를 클릭하면 자식 영역이 부드럽게 펼쳐지고 화살표가 아래로 돈다.</li>
+        <li>닫히는 도중에 다시 열어도 끊기지 않고 이어진다.</li>
+        <li>아래쪽 폴더를 열면 자식이 보이도록 스크롤된다.</li>
+        <li>OS 의 "동작 줄이기" 를 켜면 애니메이션 없이 바로 열린다.</li>
+      </ul>
+      <div class="example-toolbar">
+        <button type="button" data-action="allOpen">전체 열기</button>
+        <button type="button" data-action="allClose">전체 닫기</button>
+        <button type="button" data-action="openDeep">유틸 열기 (openNode)</button>
+        <button type="button" data-action="closeSrc">소스 닫기 (closeNode)</button>
+        <button type="button" data-action="toggle">소스 닫는 중에 다시 열기</button>
+      </div>
+      <div class="example-layout">
+        <div>
+          <div id="tree" class="tree-view small"></div>
+        </div>
+        <div>
+          <h2>로그</h2>
+          <pre id="log" class="log-view half" role="log"></pre>
+        </div>
+      </div>
+    </section>
+    <script type="module">
+      import '@daracl/ui-style/theme-vars.css';
+    </script>
+    <script type="module" src="/src/index.ts"></script>
+    <script src="./data/treeData.js"></script>
+    <script src="./asset/common.js"></script>
+    <script src="./asset/pages/openClose.js"></script>
+  </body>
+</html>

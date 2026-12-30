@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>여러 tree 와 다른 drag 요소</title>
+    <link rel="stylesheet" href="./asset/examples.css" />
+    <style>
+      .drag-chip { display: inline-block; margin-right: 8px; padding: 6px 12px; border: 1px solid #d5deea; border-radius: 16px; background: #fff; cursor: grab; }
+      #dropZone { margin: 12px 0 16px; padding: 18px; border: 2px dashed #b9c6da; border-radius: 8px; color: #687891; text-align: center; }
+    </style>
+  </head>
+  <body class="example-page">
+    <header class="page-header">
+      <div>
+        <a href="./index.html">DaraTree / UI 테스트</a>
+        <h1>여러 tree 와 다른 drag 요소</h1>
+      </div>
+    </header>
+    <section class="example-content" aria-label="예제 미리보기">
+      <p>한 페이지에 tree 두 개와 tree 와 관계없는 drag 요소가 있습니다. 서로 방해하지 않아야 합니다.</p>
+      <ul class="check-list">
+        <li>tree node 를 클릭한 뒤에도 아래 항목을 점선 영역으로 drag 할 수 있다.</li>
+        <li>외부 항목을 drag 할 때 tree 의 drag 표시가 나타나지 않는다.</li>
+        <li>각 tree 의 drag &amp; drop 은 자기 tree 안에서만 동작한다.</li>
+      </ul>
+      <div>
+        <span class="drag-chip" draggable="true">항목 A</span><span class="drag-chip" draggable="true">항목 B</span>
+        <div id="dropZone">항목을 여기에 놓으세요</div>
+      </div>
+      <div class="example-layout cols-3">
+        <div>
+          <h2>tree1</h2>
+          <div id="tree" class="tree-view"></div>
+        </div>
+        <div>
+          <h2>tree2</h2>
+          <div id="tree2" class="tree-view"></div>
+        </div>
+        <div>
+          <h2>로그</h2>
+          <pre id="log" class="log-view" role="log"></pre>
+        </div>
+      </div>
+    </section>
+    <script type="module">
+      import '@daracl/ui-style/theme-vars.css';
+    </script>
+    <script type="module" src="/src/index.ts"></script>
+    <script src="./data/treeData.js"></script>
+    <script src="./asset/common.js"></script>
+    <script src="./asset/pages/multipleTree.js"></script>
+  </body>
+</html>

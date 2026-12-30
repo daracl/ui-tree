@@ -1,0 +1,46 @@
+@use '@daracl/ui-style/abstracts' as style;
+
+// drag & drop (dnd 플러그인)
+
+// drag 중 마우스를 따라다니는 표시. document.body 에 추가되므로 .daracl-tree 밖에서 include 한다.
+@mixin dragHelper {
+  .dt-drag-helper {
+    position: absolute;
+    z-index: #{style.$z-dropdown};
+    display: none;
+    height: 24px;
+
+    &.dt-dragging {
+      display: inline-block;
+
+      &:before {
+        content: '\2716 ';
+        color: #f83628;
+      }
+    }
+
+    &.dt-drop-allowed:before {
+      content: '\2714 ' !important;
+      color: #04aa6d;
+    }
+
+    &.dt-drop-child:before {
+      content: '\271A ' !important;
+      color: #04aa6d;
+    }
+  }
+}
+
+// 놓을 위치를 알려 주는 선
+@mixin dropHelper {
+  .dt-drop-helper {
+    position: absolute;
+    width: 98%;
+    display: none;
+    border: 0;
+    border-top: 2px solid #58ffa1;
+    right: 0;
+    z-index: #{style.$z-overlay-local};
+    margin: 0;
+  }
+}

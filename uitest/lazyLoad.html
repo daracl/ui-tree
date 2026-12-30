@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>지연 로딩</title>
+    <link rel="stylesheet" href="./asset/examples.css" />
+  </head>
+  <body class="example-page">
+    <header class="page-header">
+      <div>
+        <a href="./index.html">DaraTree / UI 테스트</a>
+        <h1>지연 로딩</h1>
+      </div>
+    </header>
+    <section class="example-content" aria-label="예제 미리보기">
+      <p>request 플러그인의 searchNode 로 node 를 열 때 자식을 불러옵니다. 서버 대신 0.4초 뒤에 응답합니다.</p>
+      <ul class="check-list">
+        <li>폴더를 처음 열 때만 요청이 나간다.</li>
+        <li>응답이 오면 자식이 나타나고 폴더가 열린다.</li>
+        <li>아직 불러오지 않은 폴더에 node 를 놓으면 그 폴더가 열리면서 요청이 한 번 나간다.</li>
+      </ul>
+      <div class="example-layout">
+        <div>
+          <div id="tree" class="tree-view"></div>
+        </div>
+        <div>
+          <h2>node 정보 (데이터)</h2>
+          <pre id="state" class="state-view half"></pre>
+          <h2>로그</h2>
+          <pre id="log" class="log-view half" role="log"></pre>
+        </div>
+      </div>
+    </section>
+    <script type="module">
+      import '@daracl/ui-style/theme-vars.css';
+    </script>
+    <script type="module" src="/src/index.ts"></script>
+    <script src="./data/treeData.js"></script>
+    <script src="./asset/common.js"></script>
+    <script src="./asset/pages/lazyLoad.js"></script>
+  </body>
+</html>

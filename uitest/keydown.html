@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>키보드 조작</title>
+    <link rel="stylesheet" href="./asset/examples.css" />
+  </head>
+  <body class="example-page">
+    <header class="page-header">
+      <div>
+        <a href="./index.html">DaraTree / UI 테스트</a>
+        <h1>키보드 조작</h1>
+      </div>
+    </header>
+    <section class="example-content" aria-label="예제 미리보기">
+      <p>node 를 클릭한 뒤 키보드로 조작합니다. tree 높이를 작게 해 스크롤을 확인합니다.</p>
+      <ul class="check-list">
+        <li>↑ ↓ 로 이동, → 로 열기, ← 로 닫기 또는 부모로 이동한다.</li>
+        <li>Enter · Space 로 focus 된 node 를 선택한다.</li>
+        <li>Space 를 눌러도 tree 가 한 페이지 내려가지 않는다 (scrollTop 확인).</li>
+        <li>F2 로 이름을 편집하고, 편집 중에는 Delete · Space · 방향키가 글자 입력으로 동작한다.</li>
+        <li>Delete 는 선택한 node 하나만 삭제한다. 화살표만 클릭한 상태에서는 아무것도 삭제하지 않는다.</li>
+      </ul>
+      <div class="example-toolbar">
+        <span role="status">scrollTop : <b id="scrollTop">0</b></span>
+      </div>
+      <div class="example-layout">
+        <div>
+          <div id="tree" class="tree-view small"></div>
+        </div>
+        <div>
+          <h2>로그</h2>
+          <pre id="log" class="log-view half" role="log"></pre>
+        </div>
+      </div>
+    </section>
+    <script type="module">
+      import '@daracl/ui-style/theme-vars.css';
+    </script>
+    <script type="module" src="/src/index.ts"></script>
+    <script src="./data/treeData.js"></script>
+    <script src="./asset/common.js"></script>
+    <script src="./asset/pages/keydown.js"></script>
+  </body>
+</html>

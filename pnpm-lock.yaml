@@ -186,7 +186,7 @@ importers:
   .:
     dependencies:
       '@daracl/ui-style':
-        specifier: ^0.0.8
+        specifier: '>=0.0.8 <0.1.0'
         version: 0.0.8(sass@1.109.0)
     devDependencies:
       '@daracl/core':

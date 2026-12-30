@@ -115,7 +115,7 @@ jobs:
         run: pnpm run build
       - name: Publish with Trusted Publishing
         if: env.NPM_AUTH_MODE == 'oidc'
-        # prepack 의 중복 빌드를 생략한다. 위에서 테스트와 빌드를 완료했다.
+        # prepublishOnly 의 중복 빌드를 생략한다. 위에서 테스트와 빌드를 완료했다.
         run: npm publish --access public --ignore-scripts
       - name: Publish with npm token
         if: env.NPM_AUTH_MODE == 'token'
