@@ -1,3 +1,4 @@
+import type { Options } from '@t/Options';
 import type { TreeNode } from '@t/TreeNode';
 import type { Tree } from '@/Tree';
 import { isBlank } from './utils';
@@ -110,6 +111,13 @@ export default {
    */
   isFolder(node: TreeNode) {
     return node.stateFolder === true || node.getChildLength() > 0;
+  },
+
+  /**
+   * node 버튼 표시 여부
+   */
+  isButtonView(options: Options): boolean {
+    return options.buttonViewMode !== 'none' && (options.buttons?.length ?? 0) > 0;
   },
 
   /**

@@ -1,4 +1,5 @@
 @use '@daracl/ui-style/abstracts' as style;
+@use '@daracl/ui-style/themes' as themes;
 
 // drag & drop (dnd 플러그인)
 
@@ -8,7 +9,17 @@
     position: absolute;
     z-index: #{style.$z-dropdown};
     display: none;
-    height: 24px;
+    height: 26px;
+    padding: 0 10px;
+    border: 1px solid themes.themed(border-color);
+    border-radius: 6px;
+    color: themes.themed(font-color);
+    background: themes.themed(body-bg);
+    box-shadow: themes.themed(shadow);
+    font-size: 13px;
+    line-height: 26px;
+    white-space: nowrap;
+    pointer-events: none;
 
     &.dt-dragging {
       display: inline-block;
@@ -37,10 +48,24 @@
     position: absolute;
     width: 98%;
     display: none;
+    overflow: visible;
     border: 0;
-    border-top: 2px solid #58ffa1;
+    border-top: 2px solid themes.themed(selected-border-color);
     right: 0;
     z-index: #{style.$z-overlay-local};
     margin: 0;
+    pointer-events: none;
+
+    // 선 시작 위치의 점
+    &:before {
+      content: '';
+      position: absolute;
+      top: -4px;
+      left: -3px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: themes.themed(selected-border-color);
+    }
   }
 }

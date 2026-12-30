@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>node 버튼</title>
+    <link rel="stylesheet" href="./asset/examples.css" />
+    <style>
+      /* 버튼 아이콘은 앱에서 정한다. (아이콘 글꼴 class 도 쓸 수 있다) */
+      .icon-plus, .icon-edit, .icon-trash { background: currentColor; mask: var(--icon) center / 14px 14px no-repeat; }
+      .icon-plus { --icon: url('data:image/svg+xml;utf8,<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M8 3v10M3 8h10" fill="none" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'); }
+      .icon-edit { --icon: url('data:image/svg+xml;utf8,<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M3 13l.7-2.9L11 2.8l2.2 2.2-7.3 7.3z" fill="none" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'); }
+      .icon-trash { --icon: url('data:image/svg+xml;utf8,<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M2.5 4.5h11M6 4.5v-2h4v2M4 4.5l.6 9h6.8l.6-9" fill="none" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'); }
+    </style>
+  </head>
+  <body class="example-page">
+    <header class="page-header">
+      <div>
+        <a href="./index.html">DaraTree / UI 테스트</a>
+        <h1>node 버튼</h1>
+      </div>
+    </header>
+    <section class="example-content" aria-label="예제 미리보기">
+      <p><code>buttons</code> 옵션으로 node 오른쪽에 버튼을 넣고, <code>buttonViewMode</code> 로 표시 방식을 정합니다.</p>
+      <ul class="check-list">
+        <li>hover 는 마우스를 올린 node 와 선택한 node 에만, always 는 모든 node 에 버튼이 보이고, none 은 보이지 않는다.</li>
+        <li>하위 추가 버튼은 폴더에만 보인다 (<code>visible</code>).</li>
+        <li>버튼을 눌러도 node 가 선택되지 않고 click 로그가 남지 않는다.</li>
+        <li>버튼을 누른 채 끌어도 drag 가 시작되지 않는다.</li>
+        <li>Tab 으로 버튼에 이동해 Enter · Space 로 누를 수 있다.</li>
+        <li>이름이 길면 버튼 앞에서 잘리고 버튼을 가리지 않는다.</li>
+      </ul>
+      <div class="example-toolbar">
+        <label>buttonViewMode <select id="viewMode"><option value="hover">hover</option><option value="always">always</option><option value="none">none</option></select></label>
+        <label><input type="checkbox" id="wholeRow" /> selectOnWholeRow</label>
+        <button type="button" data-action="reset">처음 상태로</button>
+      </div>
+      <div class="example-layout">
+        <div>
+          <div id="tree" class="tree-view"></div>
+        </div>
+        <div>
+          <h2>node 정보 (데이터)</h2>
+          <pre id="state" class="state-view half"></pre>
+          <h2>로그</h2>
+          <pre id="log" class="log-view half" role="log"></pre>
+        </div>
+      </div>
+    </section>
+    <script type="module">
+      import '@daracl/ui-style/theme-vars.css';
+    </script>
+    <script type="module" src="/src/index.ts"></script>
+    <script src="./data/treeData.js"></script>
+    <script src="./asset/common.js"></script>
+    <script src="./asset/pages/nodeButton.js"></script>
+  </body>
+</html>

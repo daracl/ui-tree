@@ -40,6 +40,9 @@ export class Keydown {
       // node 이름을 편집하는 input 의 키 입력은 처리하지 않는다. (Delete 로 node 가 삭제되거나 방향키가 막히지 않게 한다)
       if (isInputField((e.target as HTMLElement)?.tagName ?? '')) return;
 
+      // node 버튼에 focus 가 있으면 enter · space 로 버튼을 누를 수 있게 한다.
+      if ((e.target as HTMLElement)?.closest('.dt-node-button')) return;
+
       const focusNode = this.tree.config.focusNode || this.tree.config.selectedNode;
       const key = getEventKey(e);
 

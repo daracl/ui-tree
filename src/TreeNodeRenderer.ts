@@ -1,9 +1,9 @@
-import type { Options } from '@t/Options';
+import type { NodeButton, Options } from '@t/Options';
 
 import type { TreeNode } from '@t/TreeNode';
 import type { Tree } from './Tree';
 import nodeUtils from './util/nodeUtils';
-import { isString } from './util/utils';
+import { isBlank, isFunction, isString } from './util/utils';
 /**
  *TreeNodeRenderer
  *
@@ -18,6 +18,8 @@ export class TreeNodeRenderer {
 
   private isCheckbox: boolean;
 
+  private buttons: NodeButton[];
+
   constructor(tree: Tree, options: Options) {
     this.nodeStyleFn = options.nodeStyleClass ?? null;
     this.tree = tree;
@@ -25,6 +27,8 @@ export class TreeNodeRenderer {
     this.enableIcon = tree.options.enableIcon ?? false;
 
     this.isCheckbox = tree.config.isCheckbox;
+
+    this.buttons = nodeUtils.isButtonView(options) ? options.buttons! : [];
   }
 
   /**
@@ -54,10 +58,65 @@ export class TreeNodeRenderer {
     }
 
     nodeElement.appendChild(this.nodeContentHtml(renderNode));
+    this.setNodeButtons(nodeElement, renderNode);
 
     liElement.appendChild(nodeElement);
 
     return liElement;
+  }
+
+  /**
+   * node 오른쪽 버튼 표시. 보여 줄 버튼이 바뀐 경우에만 다시 만든다.
+   *
+   * @param {Element} nodeElement - .dt-node element
+   * @param {TreeNode} node - 버튼을 표시할 노드
+   */
+  public setNodeButtons(nodeElement: Element, node: TreeNode) {
+    if (this.buttons.length < 1) return;
+
+    const visibleIdx: number[] = [];
+    this.buttons.forEach(({ visible }, idx) => {
+      if (isFunction(visible) ? visible(node) : visible !== false) {
+        visibleIdx.push(idx);
+      }
+    });
+
+    const beforeElement = nodeElement.querySelector(':scope>.dt-node-buttons');
+    const beforeIdx = Array.from(beforeElement?.children ?? []).map((el) => el.getAttribute('data-dt-button'));
+
+    if (beforeIdx.join() === visibleIdx.join()) return;
+
+    beforeElement?.remove();
+
+    if (visibleIdx.length < 1) return;
+
+    const buttonsElement = document.createElement('span');
+    buttonsElement.className = 'dt-node-buttons';
+    for (const idx of visibleIdx) {
+      buttonsElement.appendChild(this.createButtonElement(this.buttons[idx], idx));
+    }
+    nodeElement.appendChild(buttonsElement);
+  }
+
+  private createButtonElement(button: NodeButton, idx: number): HTMLElement {
+    const label = String(button.title ?? button.name ?? '');
+
+    const buttonElement = document.createElement('button');
+    buttonElement.type = 'button'; // form 안에서 submit 되지 않게 한다.
+    buttonElement.className = 'dt-node-button';
+    buttonElement.title = label;
+    buttonElement.setAttribute('aria-label', label);
+    buttonElement.setAttribute('data-dt-button', String(idx));
+
+    if (isBlank(button.className)) {
+      buttonElement.textContent = label;
+    } else {
+      const iconElement = document.createElement('i');
+      iconElement.className = String(button.className);
+      buttonElement.appendChild(iconElement);
+    }
+
+    return buttonElement;
   }
 
   public createChildNodeElement(renderNode: TreeNode): HTMLElement {

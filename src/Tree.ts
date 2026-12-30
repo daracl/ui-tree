@@ -1,9 +1,9 @@
 import type { ConfigInfo } from '@t/ConfigInfo';
-import type { Options } from '@t/Options';
+import type { NodeButton, Options } from '@t/Options';
 import type { TreeNode } from '@t/TreeNode';
 import { isArray } from '@daracl/core';
 import { CHECK_STATE, DEFAULT_ROOT_NODE_ID } from './constants';
-import { expanderClick, textClick } from './event/initEvents';
+import { buttonClick, expanderClick, textClick } from './event/initEvents';
 import { Checkbox } from './plugins/Checkbox';
 import { Dnd } from './plugins/Dnd';
 import { Keydown } from './plugins/Keydown';
@@ -40,6 +40,8 @@ let defaultOptions = {
     keydown: {},
   },
   enableIcon: true,
+  buttons: [] as NodeButton[],
+  buttonViewMode: 'hover',
   items: [],
   openDepth: 0,
   click: (nodeItem) => {},
@@ -122,8 +124,14 @@ export class Tree {
 
     const rootElement = document.createElement('ul');
 
+    const rootClass = ['dt-root'];
+    if (this.options.selectOnWholeRow) rootClass.push('dt-whole-row');
+    if (nodeUtils.isButtonView(this.options)) {
+      rootClass.push(this.options.buttonViewMode === 'always' ? 'dt-button-always' : 'dt-button-hover');
+    }
+
     setAttribute(rootElement, {
-      class: `dt-root ${this.options.selectOnWholeRow ? 'dt-whole-row' : ''}`,
+      class: rootClass.join(' '),
       tabindex: '-1',
     });
 
@@ -247,6 +255,8 @@ export class Tree {
     this.config.dnd = new Dnd(this);
 
     textClick(this, this.rootElement);
+
+    buttonClick(this, this.rootElement);
   }
 
   public request(id?: any) {
@@ -452,7 +462,7 @@ export class Tree {
 
       const liElement = this.treeNodeRenderer.createNodeElement(
         renderNode,
-        this.options.enableRootNode ? 'display:inline' : 'display:none',
+        this.options.enableRootNode ? '' : 'display:none',
         true,
         true,
       );
@@ -551,6 +561,8 @@ export class Tree {
         // 폴더일 경우 일반 노드로 변경.
         removeClass(parentElement.querySelector('.dt-expander'), 'dt-visible');
       }
+
+      this.treeNodeRenderer.setNodeButtons(parentElement, selectedNode);
     }
   }
 

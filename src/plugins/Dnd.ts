@@ -77,6 +77,9 @@ export class Dnd {
       rootElement,
       'mousedown touchstart',
       (e: Event, ele: Element) => {
+        // node 버튼에서는 drag 를 시작하지 않는다.
+        if ((e.target as Element).closest('.dt-node-button')) return;
+
         // 창 밖에서 버튼을 놓아 끝나지 않은 drag 가 있으면 정리한다.
         if (this.tree.config.isNodeDrag) {
           this.cancelDrag();

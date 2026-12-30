@@ -5,6 +5,35 @@ export interface OptionCallback {
 }
 
 /**
+ * node 버튼 클릭 callback 파라미터
+ */
+export interface NodeButtonClickInfo {
+  name: string; // 버튼 이름
+  item: TreeNode; // 버튼이 있는 node
+  evt: Event;
+}
+
+/**
+ * node 오른쪽 버튼
+ */
+export interface NodeButton {
+  name: string;
+  /**
+   * 툴팁. className 이 없으면 버튼 글자로도 쓴다.
+   */
+  title?: string;
+  /**
+   * 버튼 아이콘 class
+   */
+  className?: string;
+  /**
+   * node 별 표시 여부. 없으면 모든 node 에 표시한다.
+   */
+  visible?: boolean | ((node: TreeNode) => boolean);
+  click?: (info: NodeButtonClickInfo) => void;
+}
+
+/**
  * options
  */
 export interface Options {
@@ -42,6 +71,20 @@ export interface Options {
   enableRootNode?: boolean;
   // node style class
   nodeStyleClass?: OptionCallback;
+
+  /**
+   * node 오른쪽 버튼 목록
+   */
+  buttons?: NodeButton[];
+
+  /**
+   * 버튼 표시 방식 default 'hover'
+   *
+   * always : 항상 표시
+   * hover : 마우스를 올린 node 와 선택 · focus node 에만 표시
+   * none : 표시하지 않음
+   */
+  buttonViewMode?: 'always' | 'hover' | 'none';
 
   /**
    * tree item key

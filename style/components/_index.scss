@@ -2,10 +2,12 @@
 @use './checkbox';
 @use './expander';
 @use './loader';
+@use './button';
 
 @mixin all {
   @include icon.icon;
   @include checkbox.checkbox;
   @include expander.expander;
   @include loader.loader;
+  @include button.button;
 }

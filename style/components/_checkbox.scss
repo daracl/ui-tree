@@ -2,21 +2,23 @@
 @mixin checkbox {
   // 체크하지 않은 상태 아이콘
   .dt-icon.dt-checkbox {
-    background-image: url('data:image/svg+xml;utf8,<svg style="width: 16px;height: 16px;fill: rgb(142, 142, 142);" viewBox="0 0 448 512" xmlns="http://www.w3.org/2000/svg"><path d="M384 80c8.8 0 16 7.2 16 16V416c0 8.8-7.2 16-16 16H64c-8.8 0-16-7.2-16-16V96c0-8.8 7.2-16 16-16H384zM64 32C28.7 32 0 60.7 0 96V416c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V96c0-35.3-28.7-64-64-64H64z"></path></svg>');
+    background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><rect x="1.25" y="1.25" width="13.5" height="13.5" rx="3.5" fill="none" stroke="rgb(160,170,184)" stroke-width="1.3"/></svg>');
   }
 
   .dt-node .dt-checkbox {
     position: relative;
     display: inline-block;
+    height: 28px;
     font-size: 0;
     vertical-align: top;
+    cursor: pointer;
 
     &.dt-indeterminate {
-      background-image: url('data:image/svg+xml;utf8,<svg style="width: 16px;height: 16px;fill: rgb(142, 142, 142);" viewBox="0 0 448 512" xmlns="http://www.w3.org/2000/svg"><path d="M64 80c-8.8 0-16 7.2-16 16V416c0 8.8 7.2 16 16 16H384c8.8 0 16-7.2 16-16V96c0-8.8-7.2-16-16-16H64zM0 96C0 60.7 28.7 32 64 32H384c35.3 0 64 28.7 64 64V416c0 35.3-28.7 64-64 64H64c-35.3 0-64-28.7-64-64V96zM152 232H296c13.3 0 24 10.7 24 24s-10.7 24-24 24H152c-13.3 0-24-10.7-24-24s10.7-24 24-24z"></path></svg>') !important;
+      background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><rect x=".6" y=".6" width="14.8" height="14.8" rx="4" fill="rgb(37,99,235)"/><path d="M4.75 8h6.5" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>') !important;
     }
 
     &.dt-checked {
-      background-image: url('data:image/svg+xml;utf8,<svg style="width: 16px;height: 16px;fill: rgb(75 150 230);" viewBox="0 0 448 512" xmlns="http://www.w3.org/2000/svg"><path d="M64 32C28.7 32 0 60.7 0 96V416c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V96c0-35.3-28.7-64-64-64H64zM337 209L209 337c-9.4 9.4-24.6 9.4-33.9 0l-64-64c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l47 47L303 175c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9z"></path></svg>');
+      background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><rect x=".6" y=".6" width="14.8" height="14.8" rx="4" fill="rgb(37,99,235)"/><path d="M4.4 8.3l2.4 2.4 4.8-5.1" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>');
     }
   }
 }

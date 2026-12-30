@@ -109,3 +109,41 @@ export function textClick(treeContext: Tree, el: Element | string | NodeList) {
     '.dt-node-title',
   );
 }
+
+/**
+ * 노드 오른쪽 버튼 클릭 이벤트
+ *
+ * @export
+ * @param {Tree} treeContext
+ * @param {Element} el
+ */
+export function buttonClick(treeContext: Tree, el: Element) {
+  if (!nodeUtils.isButtonView(treeContext.options)) return;
+
+  // 버튼을 끌어도 node drag 가 시작되지 않게 하고, tree 의 focus 도 유지한다.
+  eventOn(
+    el,
+    'mousedown.button',
+    (e: Event) => {
+      e.preventDefault();
+
+      // 기본 동작을 막으면 편집 중인 input 이 닫히지 않으므로 직접 끝낸다.
+      el.querySelector<HTMLElement>('.dt-node-title .dt-input')?.blur();
+    },
+    '.dt-node-button',
+  );
+
+  eventOn(
+    el,
+    'click.button',
+    (e: Event, ele: Element) => {
+      const button = treeContext.options.buttons?.[Number(ele.getAttribute('data-dt-button'))];
+      const item = nodeUtils.elementToTreeNode(ele, treeContext);
+
+      if (button && item) {
+        button.click?.({ name: button.name, item, evt: e });
+      }
+    },
+    '.dt-node-button',
+  );
+}

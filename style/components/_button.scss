@@ -1,0 +1,67 @@
+@use '@daracl/ui-style/themes' as themes;
+
+// node 오른쪽 버튼 (buttons · buttonViewMode 옵션)
+@mixin button {
+  .dt-button-always .dt-node,
+  .dt-button-hover .dt-node {
+    display: flex;
+
+    // 이름이 길면 버튼 앞에서 잘린다.
+    > span:first-child {
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow: hidden;
+    }
+  }
+
+  .dt-node-buttons {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+    padding: 0 4px 0 8px;
+  }
+
+  // hover 방식 : 마우스를 올린 node 와 선택 · focus node 에만 표시한다.
+  .dt-button-hover .dt-node:not(:hover, :focus-within, .dt-selected, .dt-focus) > .dt-node-buttons {
+    display: none;
+  }
+
+  .dt-node-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    color: themes.themed(muted-color);
+    background: transparent;
+    font-size: 12px;
+    line-height: 22px;
+    cursor: pointer;
+    transition: color 0.12s ease-out, background-color 0.12s ease-out;
+
+    &:hover {
+      color: themes.themed(font-hover-color);
+      background: themes.themed(button-hover-bg);
+    }
+
+    &:focus-visible {
+      outline: 2px solid themes.themed(selected-border-color);
+      outline-offset: -2px;
+    }
+
+    > i {
+      display: inline-block;
+      min-width: 14px;
+      height: 14px;
+      line-height: 14px;
+      font-style: normal;
+      text-align: center;
+    }
+  }
+}

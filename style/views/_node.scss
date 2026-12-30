@@ -5,38 +5,31 @@
   .dt-node {
     position: relative;
     vertical-align: middle;
-    line-height: 24px;
-    height: 24px;
+    line-height: 28px;
+    height: 28px;
     overflow: hidden;
 
-    &.dt-open-active {
-      .dt-node-title {
-        color: themes.themed(selected-color);
-        background: themes.themed(selected-bg);
-      }
+    &.dt-open-active .dt-node-title,
+    > span:first-child:hover .dt-node-title {
+      color: themes.themed(hover-color);
+      background-color: themes.themed(hover-bg);
     }
 
-    > span:hover,
-    > span:focus {
-      .dt-node-title {
-        color: themes.themed(hover-accent-color);
-        background: themes.themed(hover-accent-bg);
-      }
+    // 키보드로 이동한 위치
+    &.dt-focus .dt-node-title {
+      color: themes.themed(hover-color);
+      background-color: themes.themed(hover-bg);
+      box-shadow: inset 0 0 0 1px themes.themed(selected-border-color);
     }
 
-    &.dt-selected {
-      .dt-node-title {
-        color: themes.themed(selected-color);
-        background-color: themes.themed(selected-bg);
-        box-shadow: inset 0 -4px 6px rgba(0, 0, 0, 0.1);
-      }
+    // 선택 node 는 마우스를 올려도 선택 색을 유지한다.
+    &.dt-selected .dt-node-title.dt-node-title {
+      color: themes.themed(selected-color);
+      background-color: themes.themed(selected-bg);
     }
 
-    &.dt-focus {
-      .dt-node-title {
-        color: themes.themed(hover-accent-color);
-        background-color: themes.themed(hover-accent-bg);
-      }
+    &.dt-selected:not(.dt-focus) .dt-node-title {
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, themes.themed(selected-border-color) 35%, transparent);
     }
 
     &.dt-highlight {
@@ -49,12 +42,16 @@
     .dt-node-title {
       cursor: pointer;
       display: inline-flex;
+      align-items: center;
       text-decoration: none;
       vertical-align: top;
       color: themes.themed(font-color);
       line-height: 24px;
       height: 24px;
-      padding: 0 5px 0 0;
+      margin: 2px 0;
+      padding: 0 8px 0 2px;
+      border-radius: 6px;
+      transition: background-color 0.12s ease-out;
 
       &.dt-edit > span {
         display: none;
@@ -62,6 +59,20 @@
 
       .dt-input {
         width: 100px;
+        height: 18px;
+        margin: 0;
+        padding: 0 6px;
+        border: 1px solid themes.themed(input-border-color);
+        border-radius: 4px;
+        outline: none;
+        color: themes.themed(input-color);
+        background: themes.themed(input-bg);
+        font: inherit;
+        line-height: 18px;
+
+        &:focus {
+          border-color: themes.themed(selected-border-color);
+        }
       }
     }
   }

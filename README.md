@@ -529,6 +529,38 @@ const example1 = Daracl.tree.create("#treeDiv", {
 </table>
 
 
+## node 버튼
+
+node 오른쪽에 버튼을 표시합니다.
+
+```js
+Daracl.tree.create('#tree', {
+  buttonViewMode: 'hover',
+  buttons: [
+    {
+      name: 'add',
+      title: '하위 추가',
+      className: 'icon-plus',
+      visible: (node) => node.stateFolder,
+      click: ({ name, item, evt }) => {},
+    },
+    { name: 'remove', title: '삭제', className: 'icon-trash', click: ({ item }) => item.remove() },
+  ],
+});
+```
+
+| 옵션 | 설명 | 기본값 |
+| --- | --- | --- |
+| `buttonViewMode` | `always` 항상 표시, `hover` 마우스를 올린 node 와 선택 · focus node 에만 표시, `none` 표시하지 않음 | `hover` |
+| `buttons[].name` | 버튼 이름. `click` 에 전달된다 | |
+| `buttons[].title` | 툴팁. `className` 이 없으면 버튼 글자로도 쓴다 | `name` |
+| `buttons[].className` | 아이콘 class. 아이콘 모양은 앱의 CSS(아이콘 글꼴 등)로 정한다 | |
+| `buttons[].visible` | node 별 표시 여부. `(node) => boolean` 또는 `boolean` | 모두 표시 |
+| `buttons[].click` | 클릭 callback. `{ name, item, evt }` 를 받는다 (`item` 은 node) | |
+
+- `node.stateFolder` 는 item 에 `state: { folder: true }` 를 지정한 node 만 `true` 입니다. 자식이 있는 node 도 포함하려면 `node.stateFolder || node.getChildLength() > 0` 을 씁니다.
+- `visible` 은 node 를 그릴 때와 자식이 추가 · 삭제될 때 다시 확인합니다. 그 밖의 값이 바뀌었으면 `tree.changeNodeInfo(node)` 를 호출합니다.
+
 # 테마
 
 색상 값은 [`@daracl/ui-style`](https://www.npmjs.com/package/@daracl/ui-style) 의 테마 변수(`--dui-*`)를 사용합니다.

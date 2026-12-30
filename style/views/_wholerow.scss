@@ -4,35 +4,34 @@
 @mixin wholeRow {
   > .dt-whole-row {
     .dt-node {
-      &:hover,
-      &:focus {
-        color: themes.themed(hover-accent-color);
-        background: themes.themed(hover-accent-bg);
-      }
+      border-radius: 6px;
+      transition: background-color 0.12s ease-out;
 
-      &.dt-selected {
-        background-color: themes.themed(selected-bg);
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-        .dt-node-title {
-          color: themes.themed(selected-color);
-          background-color: inherit;
-          box-shadow: unset;
-        }
+      &:hover,
+      &.dt-focus {
+        color: themes.themed(hover-color);
+        background-color: themes.themed(hover-bg);
       }
 
       &.dt-focus {
-        background-color: themes.themed(hover-accent-bg);
-        .dt-node-title {
-          color: themes.themed(hover-accent-color);
-          background-color: inherit;
+        box-shadow: inset 0 0 0 1px themes.themed(selected-border-color);
+      }
+
+      // 선택한 줄은 왼쪽에 강조선을 둔다.
+      &.dt-selected {
+        color: themes.themed(selected-color);
+        background-color: themes.themed(selected-bg);
+
+        &:not(.dt-focus) {
+          box-shadow: inset 3px 0 0 themes.themed(selected-border-color);
         }
       }
 
-      &.dt-highlight {
-        .dt-node-title {
-          color: themes.themed(search-match-color) !important;
-          font-weight: bold;
-        }
+      // 색은 줄 전체에 표시하므로 제목에는 따로 넣지 않는다.
+      .dt-node-title.dt-node-title.dt-node-title {
+        color: inherit;
+        background-color: transparent;
+        box-shadow: none;
       }
     }
   }
