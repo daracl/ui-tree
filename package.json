@@ -1,6 +1,6 @@
 {
   "name": "@daracl/tree",
-  "version": "0.0.17",
+  "version": "0.1.0",
   "sideEffects": false,
   "description": "Daracl tree",
   "author": {
