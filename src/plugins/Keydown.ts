@@ -1,7 +1,7 @@
 import type { KeydownOptions } from '@t/Options';
 import type { TreeNode } from '@t/TreeNode';
 import type { Tree } from '../Tree';
-import { keyboardEventKey } from '@daracl/core';
+import { isFunction, keyboardEventKey } from '@daracl/core';
 import { isInputField } from '@/util/domUtils';
 import { eventOff, eventOn } from '@/util/eventUtils';
 
@@ -10,6 +10,19 @@ import { objectMerge } from '@/util/utils';
 
 // keydown default option
 const KEYDOWN_DEFAULT_OPTIONS = {};
+
+type PageKeyCode = 'Home' | 'End' | 'PageUp' | 'PageDown';
+
+// 처음 · 끝 · 한 화면 단위 이동 키
+const PAGE_KEY_CODES: Record<string, PageKeyCode> = {
+  home: 'Home',
+  end: 'End',
+  pageup: 'PageUp',
+  pagedown: 'PageDown',
+};
+
+// 화면 높이를 알 수 없을 때 PageUp · PageDown 으로 이동하는 node 수
+const DEFAULT_PAGE_SIZE = 10;
 
 /**
  * keydown event
@@ -65,6 +78,12 @@ export class Keydown {
       if (key == 'delete') {
         // root node 는 키로 삭제하지 않는다. (tree 전체가 사라진다)
         if (focusNode !== this.tree.config.rootNode) {
+          // 지우기 전에 물어본다. false 를 돌려주면 지우지 않는다.
+          const removeHandler = this.tree.options.plugins?.keydown?.remove;
+          if (isFunction(removeHandler) && removeHandler({ item: focusNode, evt: e }) === false) {
+            return;
+          }
+
           focusNode.remove();
         }
         return;
@@ -75,15 +94,21 @@ export class Keydown {
         return;
       }
 
+      // 브라우저가 스크롤만 하지 않게 기본 동작을 막고 focus 를 옮긴다.
+      if (key in PAGE_KEY_CODES) {
+        this.pageMove(focusNode, PAGE_KEY_CODES[key], e);
+        return false;
+      }
+
       if (key.startsWith('arrow')) {
         if (key == 'arrowdown') {
-          this.arrowDown(focusNode);
+          this.arrowDown(focusNode, e);
         } else if (key == 'arrowup') {
-          this.arrowUp(focusNode);
+          this.arrowUp(focusNode, e);
         } else if (key == 'arrowleft') {
-          this.arrowLeft(focusNode);
+          this.arrowLeft(focusNode, e);
         } else if (key == 'arrowright') {
-          this.arrowRight(focusNode);
+          this.arrowRight(focusNode, e);
         }
 
         return false;
@@ -92,23 +117,111 @@ export class Keydown {
   }
 
   /**
+   * 키보드로 focus 를 옮긴다. keyNavHandler 가 false 를 돌려주면 옮기지 않는다.
+   *
+   * @param moveNode {TreeNode} 이동할 노드
+   * @param code {string} 키 코드 (ArrowDown · Home 등)
+   * @param evt {KeyboardEvent} keydown event
+   * @returns {void}
+   */
+  private moveFocus(moveNode: TreeNode | undefined, code: string, evt?: KeyboardEvent) {
+    if (!moveNode) return;
+
+    const keyNavHandler = (this.tree.options.plugins?.keydown as KeydownOptions | undefined)?.keyNavHandler;
+
+    if (typeof keyNavHandler === 'function' && keyNavHandler({ code, item: moveNode, evt }) === false) {
+      return;
+    }
+
+    moveNode.focus();
+  }
+
+  /**
+   * Home · End -> 처음 · 마지막 노드, PageUp · PageDown -> 한 화면 위 · 아래 노드로 이동
+   *
+   * @param focusNode {TreeNode} 선택된 노드
+   * @param code {PageKeyCode} 키 코드
+   * @param evt {KeyboardEvent} keydown event
+   * @returns {void}
+   */
+  public pageMove(focusNode: TreeNode, code: PageKeyCode, evt?: KeyboardEvent) {
+    const nodes = this.getVisibleNodes();
+    const lastIdx = nodes.length - 1;
+    if (lastIdx < 0) return;
+
+    // focus node 가 닫힌 node 안에 있으면(-1) 처음부터 센다.
+    const idx = Math.max(nodes.indexOf(focusNode), 0);
+
+    let moveIdx: number;
+    if (code === 'Home') {
+      moveIdx = 0;
+    } else if (code === 'End') {
+      moveIdx = lastIdx;
+    } else if (code === 'PageUp') {
+      moveIdx = Math.max(idx - this.getPageSize(focusNode), 0);
+    } else {
+      moveIdx = Math.min(idx + this.getPageSize(focusNode), lastIdx);
+    }
+
+    if (nodes[moveIdx] !== focusNode) {
+      this.moveFocus(nodes[moveIdx], code, evt);
+    }
+  }
+
+  /**
+   * 화면에 펼쳐져 있는 노드 목록 (위에서 아래 순서)
+   */
+  private getVisibleNodes(): TreeNode[] {
+    const nodes: TreeNode[] = [];
+    const addNode = (node: TreeNode) => {
+      nodes.push(node);
+      if (node.isOpen) {
+        node.childNodes.forEach(addNode);
+      }
+    };
+
+    const rootNode = this.tree.config.rootNode;
+    if (this.tree.config.rootDepth === 0) {
+      addNode(rootNode);
+    } else {
+      rootNode.childNodes.forEach(addNode);
+    }
+
+    return nodes;
+  }
+
+  /**
+   * 한 화면에 보이는 노드 수. 이동한 뒤에도 앞 화면의 한 줄이 남게 하나를 뺀다.
+   */
+  private getPageSize(focusNode: TreeNode): number {
+    const nodeElement = nodeUtils.nodeIdToNodeElement(this.tree.getRootElement(), focusNode.id) as HTMLElement | null;
+    const rowHeight = nodeElement?.offsetHeight ?? 0;
+    const viewHeight = this.tree.getContainerElement().clientHeight;
+
+    if (rowHeight < 1 || viewHeight < 1) return DEFAULT_PAGE_SIZE;
+
+    return Math.max(Math.floor(viewHeight / rowHeight) - 1, 1);
+  }
+
+  /**
    * 방향키 아래 -> 오픈된 노드중에 하위 노드 선택
    *
    * @param focusNode {TreeNode} 선택된 노드
+   * @param evt {KeyboardEvent} keydown event
    * @returns {void}
    */
-  public arrowDown(focusNode: TreeNode) {
-    const nextNode = findNextNode(focusNode, this.tree, true);
-    nextNode?.focus();
+  public arrowDown(focusNode: TreeNode, evt?: KeyboardEvent) {
+    this.moveFocus(findNextNode(focusNode, this.tree, true), 'ArrowDown', evt);
   }
 
   /**
    * 방향키 위로 -> 오픈된 노드중에 상위 노드 선택
    *
    * @param focusNode {TreeNode} 선택된 노드
+   * @param evt {KeyboardEvent} keydown event
    * @returns {void}
    */
-  public arrowUp(focusNode: TreeNode) {
+  public arrowUp(focusNode: TreeNode, evt?: KeyboardEvent) {
     if (this.tree.config.rootDepth == 0 && this.tree.config.rootDepth == focusNode.depth) {
       return;
     }
@@ -118,12 +231,12 @@ export class Keydown {
     const childNodes = parentNode.childNodes;
     const nodeIdx = nodeUtils.getNodeIdx(childNodes, focusNode.id);
     if (nodeIdx != 0) {
-      findPrevNode(childNodes[nodeIdx - 1])?.focus();
+      this.moveFocus(findPrevNode(childNodes[nodeIdx - 1]), 'ArrowUp', evt);
     } else {
       if (0 == nodeIdx && this.tree.config.rootDepth == focusNode.depth) {
         return;
       }
-      parentNode.focus();
+      this.moveFocus(parentNode, 'ArrowUp', evt);
     }
   }
 
@@ -131,9 +244,10 @@ export class Keydown {
    * 방향키 왼쪽 -> 오픈된 노드를 닫기 처리 한다.
    *
    * @param focusNode {TreeNode} 선택된 노드
+   * @param evt {KeyboardEvent} keydown event
    * @returns {void}
    */
-  public arrowLeft(focusNode: TreeNode) {
+  public arrowLeft(focusNode: TreeNode, evt?: KeyboardEvent) {
     if (focusNode.childNodes.length > 0) {
       if (focusNode.isOpen) {
         focusNode.close();
@@ -151,22 +265,23 @@ export class Keydown {
       return;
     }
 
-    parentNode.focus();
+    this.moveFocus(parentNode, 'ArrowLeft', evt);
   }
 
   /**
    * 방향키 오른쪽 -> 오픈된 노드를 열기 처리 한다.
    *
    * @param focusNode {TreeNode} 선택된 노드
+   * @param evt {KeyboardEvent} keydown event
    * @returns {void}
    */
-  public arrowRight(focusNode: TreeNode) {
+  public arrowRight(focusNode: TreeNode, evt?: KeyboardEvent) {
     const childNodes = focusNode.childNodes;
 
     if (nodeUtils.isFolder(focusNode)) {
       if (focusNode.isOpen) {
         if (childNodes.length > 0) {
-          childNodes[0].focus();
+          this.moveFocus(childNodes[0], 'ArrowRight', evt);
         } else {
           focusNode.focus();
         }

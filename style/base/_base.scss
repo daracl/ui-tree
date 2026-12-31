@@ -20,6 +20,18 @@
     outline: none;
   }
 
+  // 키 입력을 받는 요소. 화면에 보이지 않고 클릭을 가로막지 않는다.
+  .dt-focus-target {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    outline: none;
+    opacity: 0;
+    pointer-events: none;
+  }
+
   li[data-dt-id] {
     list-style-type: none;
     margin: 0;

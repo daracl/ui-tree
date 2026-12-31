@@ -200,6 +200,150 @@ describe('Space 키', () => {
   });
 });
 
+describe('focus 를 받는 요소', () => {
+  const focusTarget = () => document.querySelector<HTMLElement>('#tree .dt-focus-target')!;
+
+  const clickRoot = (tree: Tree) => {
+    tree.getRootElement().focus();
+    tree.getRootElement().dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+  };
+
+  it('root 가 받은 focus 를 넘기고 focus node 를 유지한다', () => {
+    const tree = createTree();
+    tree.getNodeInfo('a2').focus();
+    clickRoot(tree);
+
+    expect(document.activeElement).toBe(focusTarget());
+    expect(tree.config.focusNode.id).toBe('a2');
+
+    pressKey(focusTarget(), ' ');
+    expect(tree.getSelectNodes().map((node: any) => node.id)).toEqual(['a2']);
+  });
+
+  it('focus 가 tree 밖으로 나가면 focus node 를 지운다', () => {
+    const tree = createTree();
+    clickRoot(tree);
+    tree.getNodeInfo('a2').focus();
+    focusTarget().blur();
+
+    expect(tree.config.focusNode).toBeNull();
+    expect(document.querySelector('.dt-focus')).toBeNull();
+  });
+
+  it('같은 영역에 다시 만들거나 destroy 해도 하나만 남고 오류가 없다', () => {
+    createTree();
+    const tree = createTree();
+    expect(document.querySelectorAll('.dt-focus-target')).toHaveLength(1);
+
+    const container = tree.getContainerElement();
+    clickRoot(tree);
+    expect(document.activeElement).toBe(focusTarget());
+    tree.destroy();
+    expect(container.childNodes).toHaveLength(0);
+    expect(() => container.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))).not.toThrow();
+  });
+});
+
+describe('Home · End · PageUp · PageDown 키', () => {
+  it('Home · End 는 펼쳐진 처음 · 마지막 node 로 옮기고 기본 동작을 막는다', () => {
+    const tree = createTree();
+    tree.getNodeInfo('a2').focus();
+
+    expect(pressKey(tree.getRootElement(), 'End')).toBe(false);
+    expect(tree.config.focusNode.id).toBe('c');
+
+    expect(pressKey(tree.getRootElement(), 'Home')).toBe(false);
+    expect(tree.config.focusNode.id).toBe('a');
+  });
+
+  it('닫힌 node 의 자식은 건너뛴다', () => {
+    const tree = createTree({}, ITEMS().filter((item) => item.id !== 'c'));
+    tree.getNodeInfo('b').close();
+    tree.getNodeInfo('a').focus();
+
+    pressKey(tree.getRootElement(), 'End');
+    expect(tree.config.focusNode.id).toBe('b');
+  });
+
+  it('PageDown · PageUp 은 한 화면만큼 옮기고 끝에서 멈춘다', () => {
+    const items = Array.from({ length: 30 }, (_, i) => ({ id: `n${i}`, pid: '', text: `node ${i}` }));
+    const tree = createTree({}, items);
+    tree.getNodeInfo('n0').focus();
+
+    // jsdom 은 높이를 알 수 없어 10개씩 이동한다.
+    expect(pressKey(tree.getRootElement(), 'PageDown')).toBe(false);
+    expect(tree.config.focusNode.id).toBe('n10');
+    pressKey(tree.getRootElement(), 'PageDown');
+    pressKey(tree.getRootElement(), 'PageDown');
+    expect(tree.config.focusNode.id).toBe('n29');
+
+    pressKey(tree.getRootElement(), 'PageUp');
+    expect(tree.config.focusNode.id).toBe('n19');
+    pressKey(tree.getRootElement(), 'PageUp');
+    pressKey(tree.getRootElement(), 'PageUp');
+    expect(tree.config.focusNode.id).toBe('n0');
+  });
+
+  it('keyNavHandler 를 거친다', () => {
+    const calls: any[] = [];
+    const tree = createTree({ plugins: { keydown: { keyNavHandler: ({ code, item }: any) => {
+      calls.push([code, item.id]);
+      return false;
+    } } } });
+    tree.getNodeInfo('a2').focus();
+
+    pressKey(tree.getRootElement(), 'End');
+    pressKey(tree.getRootElement(), 'Home');
+
+    expect(calls).toEqual([['End', 'c'], ['Home', 'a']]);
+    expect(tree.config.focusNode.id).toBe('a2');
+  });
+});
+
+describe('keyNavHandler', () => {
+  it('이동할 node 와 키 코드를 받는다', () => {
+    const calls: any[] = [];
+    const tree = createTree({ plugins: { keydown: { keyNavHandler: ({ code, item, evt }: any) => calls.push([code, item.id, evt.type]) } } });
+    tree.getNodeInfo('a1').focus();
+
+    pressKey(tree.getRootElement(), 'ArrowDown');
+    pressKey(tree.getRootElement(), 'ArrowUp');
+    pressKey(tree.getRootElement(), 'ArrowLeft');
+    pressKey(tree.getRootElement(), 'ArrowRight');
+
+    expect(calls).toEqual([
+      ['ArrowDown', 'a2', 'keydown'],
+      ['ArrowUp', 'a1', 'keydown'],
+      ['ArrowLeft', 'a', 'keydown'],
+      ['ArrowRight', 'a1', 'keydown'],
+    ]);
+    expect(tree.config.focusNode.id).toBe('a1');
+  });
+
+  it('false 를 돌려주면 focus 를 옮기지 않는다', () => {
+    const tree = createTree({ plugins: { keydown: { keyNavHandler: ({ item }: any) => item.id !== 'a2' } } });
+    tree.getNodeInfo('a1').focus();
+
+    pressKey(tree.getRootElement(), 'ArrowDown');
+    expect(tree.config.focusNode.id).toBe('a1');
+
+    pressKey(tree.getRootElement(), 'ArrowUp');
+    expect(tree.config.focusNode.id).toBe('a');
+  });
+
+  it('열기 · 닫기만 할 때는 호출하지 않는다', () => {
+    const keyNavHandler = jest.fn();
+    const tree = createTree({ plugins: { keydown: { keyNavHandler } } });
+    tree.getNodeInfo('a').focus();
+
+    pressKey(tree.getRootElement(), 'ArrowLeft');
+    expect(tree.getNodeInfo('a').isOpen).toBe(false);
+    pressKey(tree.getRootElement(), 'ArrowRight');
+    expect(tree.getNodeInfo('a').isOpen).toBe(true);
+    expect(keyNavHandler).not.toHaveBeenCalled();
+  });
+});
+
 describe('Delete 키', () => {
   it('선택한 node 가 없을 때(처음 상태) 눌러도 tree 가 지워지지 않는다', () => {
     const tree = createTree();
@@ -225,6 +369,42 @@ describe('Delete 키', () => {
     pressKey(tree.getRootElement(), 'Delete');
 
     expect(childIds(tree, 'a')).toEqual(['a2', 'a3']);
+  });
+
+  it('remove 콜백이 false 를 돌려주면 삭제하지 않는다', () => {
+    const calls: string[] = [];
+    const tree = createTree({
+      plugins: {
+        keydown: {
+          remove: ({ item, evt }: any) => {
+            calls.push(`${item.id}:${evt.type}`);
+            return false;
+          },
+        },
+      },
+    });
+    tree.setSelectNode('a1');
+    pressKey(tree.getRootElement(), 'Delete');
+
+    expect(calls).toEqual(['a1:keydown']);
+    expect(inDom(tree, 'a1')).toBe(true);
+    expect(childIds(tree, 'a')).toEqual(['a1', 'a2', 'a3']);
+  });
+
+  it('remove 콜백이 false 가 아닌 값을 돌려주면 삭제한다', () => {
+    const tree = createTree({ plugins: { keydown: { remove: () => true } } });
+    tree.setSelectNode('a1');
+    pressKey(tree.getRootElement(), 'Delete');
+
+    expect(childIds(tree, 'a')).toEqual(['a2', 'a3']);
+  });
+
+  it('remove 콜백은 root node 에는 호출하지 않는다', () => {
+    const remove = jest.fn();
+    const tree = createTree({ plugins: { keydown: { remove } } });
+    pressKey(tree.getRootElement(), 'Delete');
+
+    expect(remove).not.toHaveBeenCalled();
   });
 
   it('이름 편집 input 에서 누르면 node 를 삭제하지 않는다', () => {
@@ -541,5 +721,162 @@ describe('열기 · 닫기 애니메이션', () => {
     tree.allOpen();
     expect(nodeLi(tree, 'a').className).toBe('dt-open');
     expect(animations).toEqual([]);
+  });
+});
+
+describe('다시 그리는 범위 (node 수가 많아도 느려지지 않게 한다)', () => {
+  const li = (tree: any, id: string) => tree.getRootElement().querySelector(`[data-dt-id="${id}"]`) as HTMLElement;
+
+  it('node 를 추가해도 형제와 그 하위 node 의 element 를 다시 만들지 않는다', () => {
+    const tree = createTree();
+    const before = { a: li(tree, 'a'), a1: li(tree, 'a1'), b: li(tree, 'b'), b1: li(tree, 'b1') };
+
+    tree.addNode({ id: 'a4', pid: 'a', text: 'A4' });
+    tree.addNode({ id: 'd', pid: '', text: 'D' });
+
+    expect(domChildIds(tree, 'a')).toEqual(['a1', 'a2', 'a3', 'a4']);
+    expect(domChildIds(tree, '')).toEqual(['a', 'b', 'c', 'd']);
+    expect(li(tree, 'a')).toBe(before.a);
+    expect(li(tree, 'a1')).toBe(before.a1);
+    expect(li(tree, 'b')).toBe(before.b);
+    expect(li(tree, 'b1')).toBe(before.b1);
+  });
+
+  it('여러 단계의 node 를 한 번에 추가해도 순서대로 나온다', () => {
+    const tree = createTree();
+    const a1 = li(tree, 'a1');
+
+    tree.addNode([
+      { id: 'a4', pid: 'a', text: 'A4' },
+      { id: 'a41', pid: 'a4', text: 'A41' },
+      { id: 'b3', pid: 'b', text: 'B3' },
+    ]);
+
+    expect(domChildIds(tree, 'a')).toEqual(['a1', 'a2', 'a3', 'a4']);
+    expect(domChildIds(tree, 'b')).toEqual(['b1', 'b2', 'b3']);
+    expect(childIds(tree, 'a4')).toEqual(['a41']);
+    expect(li(tree, 'a1')).toBe(a1);
+  });
+
+  it('기존 id 로 추가하면 그 node 만 다시 만들고 선택 표시는 남는다', () => {
+    const tree = createTree();
+    tree.setSelectNode('a2');
+    const before = { a1: li(tree, 'a1'), a2: li(tree, 'a2') };
+
+    tree.addNode({ id: 'a2', pid: 'a', text: 'A2 수정' });
+
+    expect(li(tree, 'a1')).toBe(before.a1);
+    expect(li(tree, 'a2')).not.toBe(before.a2);
+    expect(li(tree, 'a2').textContent).toBe('A2 수정');
+    expect(li(tree, 'a2').querySelector('.dt-node')!.classList.contains('dt-selected')).toBe(true);
+    expect(domChildIds(tree, 'a')).toEqual(['a1', 'a2', 'a3']);
+  });
+
+  it('node 를 옮겨도 옮겨 간 곳의 형제 element 를 다시 만들지 않는다', () => {
+    const tree = createTree();
+    const before = { b1: li(tree, 'b1'), b2: li(tree, 'b2'), a2: li(tree, 'a2') };
+
+    tree.getNodeInfo('a1').move('prev', 'b2');
+
+    expect(domChildIds(tree, 'b')).toEqual(['b1', 'a1', 'b2']);
+    expect(domChildIds(tree, 'a')).toEqual(['a2', 'a3']);
+    expect(li(tree, 'b1')).toBe(before.b1);
+    expect(li(tree, 'b2')).toBe(before.b2);
+    expect(li(tree, 'a2')).toBe(before.a2);
+  });
+
+  it('닫힌 node 에 추가하면 열릴 때 자식을 그린다', () => {
+    const tree = createTree({ openDepth: 0 });
+    tree.addNode({ id: 'b3', pid: 'b', text: 'B3' });
+
+    expect(li(tree, 'b').classList.contains('dt-open')).toBe(true);
+    expect(domChildIds(tree, 'b')).toEqual(['b1', 'b2', 'b3']);
+  });
+
+  it('전체 닫기 · 열기는 열림 표시와 하위 node 를 한 번에 맞춘다', () => {
+    const tree = createTree({ openDepth: 0 });
+    tree.allOpen();
+
+    expect(domChildIds(tree, 'a')).toEqual(['a1', 'a2', 'a3']);
+    expect(domChildIds(tree, 'b')).toEqual(['b1', 'b2']);
+    expect(li(tree, 'a').classList.contains('dt-open')).toBe(true);
+
+    // 이미 모두 열려 있으면 다시 그리지 않는다.
+    const a1 = li(tree, 'a1');
+    tree.allOpen();
+    expect(li(tree, 'a1')).toBe(a1);
+
+    tree.allClose();
+    // 숨겨진 root 는 열린 채로 둔다.
+    expect(tree.getRootElement().querySelectorAll('li li.dt-open')).toHaveLength(0);
+    expect(tree.getNodeInfo('a').isOpen).toBe(false);
+
+    tree.allOpen();
+    expect(li(tree, 'a').classList.contains('dt-open')).toBe(true);
+    expect(li(tree, 'b1')).not.toBeNull();
+  });
+
+  it('닫았다가 다시 열면 이미 그린 element 를 다시 만들지 않는다', () => {
+    const tree = createTree();
+    const before = { a: li(tree, 'a'), a1: li(tree, 'a1'), b1: li(tree, 'b1') };
+
+    // 전체 닫기 · 열기
+    tree.allClose();
+    tree.allOpen();
+    expect(li(tree, 'a')).toBe(before.a);
+    expect(li(tree, 'a1')).toBe(before.a1);
+    expect(li(tree, 'b1')).toBe(before.b1);
+    expect(li(tree, 'a').classList.contains('dt-open')).toBe(true);
+
+    // 하나만 닫기 · 열기
+    tree.closeNode('a');
+    tree.openNode('a');
+    expect(li(tree, 'a1')).toBe(before.a1);
+
+    // 하위까지 닫기 · 열기
+    tree.closeNode('a', true);
+    tree.openNode('a', true);
+    expect(li(tree, 'a1')).toBe(before.a1);
+    expect(domChildIds(tree, 'a')).toEqual(['a1', 'a2', 'a3']);
+  });
+
+  it('전체 열기는 자식을 그린 적이 없는 node 만 그린다', () => {
+    const tree = createTree({ openDepth: 0 });
+    tree.openNode('a');
+    const a = li(tree, 'a');
+    const a1 = li(tree, 'a1');
+    const b = li(tree, 'b');
+    expect(li(tree, 'b1')).toBeNull();
+
+    tree.allOpen();
+
+    expect(li(tree, 'a')).toBe(a);
+    expect(li(tree, 'a1')).toBe(a1);
+    expect(li(tree, 'b')).toBe(b);
+    expect(domChildIds(tree, 'b')).toEqual(['b1', 'b2']);
+    expect(b.classList.contains('dt-open')).toBe(true);
+  });
+
+  it('닫은 사이에 추가한 node 는 전체 열기 때 그린다', () => {
+    const tree = createTree();
+    const a1 = li(tree, 'a1');
+
+    tree.allClose();
+    tree.addNode({ id: 'a4', pid: 'a', text: 'A4' });
+    tree.allOpen();
+
+    expect(domChildIds(tree, 'a')).toEqual(['a1', 'a2', 'a3', 'a4']);
+    expect(li(tree, 'a1')).toBe(a1);
+  });
+
+  it('삭제한 node 의 element 는 찾지 않는다 (같은 id 로 다시 추가하면 새로 그린다)', () => {
+    const tree = createTree();
+    tree.remove('a1');
+    expect(li(tree, 'a1')).toBeNull();
+
+    tree.addNode({ id: 'a1', pid: 'b', text: 'A1 다시' });
+    expect(domChildIds(tree, 'b')).toEqual(['b1', 'b2', 'a1']);
+    tree.setSelectNode('a1');
+    expect(li(tree, 'a1').querySelector('.dt-node')!.classList.contains('dt-selected')).toBe(true);
   });
 });

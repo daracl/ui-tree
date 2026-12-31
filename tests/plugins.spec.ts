@@ -115,6 +115,66 @@ test.describe('키보드', () => {
     await expect(tree.row('docs-api')).toHaveClass(/dt-selected/);
   });
 
+  test('Home · End · PageUp · PageDown 으로 이동하고 focus node 가 화면에 보인다', async ({ tree }) => {
+    const { keyboard } = tree.page;
+    const focusId = () => tree.page.evaluate(() => document.querySelector('#tree .dt-node.dt-focus')?.closest('li')?.getAttribute('data-dt-id'));
+    const ids = await tree.page.locator('#tree .dt-children li').evaluateAll((els) => els.map((el) => el.getAttribute('data-dt-id')));
+
+    await keyboard.press('End');
+    await expect(tree.row('readme')).toHaveClass(/dt-focus/);
+    await expect(tree.row('readme')).toBeInViewport();
+
+    await keyboard.press('Home');
+    await expect(tree.row('docs')).toHaveClass(/dt-focus/);
+    await expect(tree.row('docs')).toBeInViewport();
+    expect(await tree.page.evaluate(() => window.scrollY)).toBe(0);
+
+    // 한 번에 여러 줄을 옮기되 마지막까지 가지는 않는다.
+    await keyboard.press('PageDown');
+    const moved = ids.indexOf((await focusId())!);
+    expect(moved).toBeGreaterThan(1);
+    expect(moved).toBeLessThan(ids.length - 1);
+    await expect(tree.row(ids[moved]!)).toBeInViewport();
+
+    await keyboard.press('PageUp');
+    await expect(tree.row('docs')).toHaveClass(/dt-focus/);
+  });
+
+  test('keyNavHandler 가 false 를 돌려주면 이동하지 않는다', async ({ tree }) => {
+    const { keyboard } = tree.page;
+
+    await tree.page.locator('#blockMove').check();
+    await tree.title('src').click();
+    await keyboard.press('ArrowLeft'); // src 를 닫으면 다음 node 가 test 다.
+    await keyboard.press('ArrowDown');
+    await expect(tree.log).toContainText('ArrowDown → test 이동 막음');
+    await expect(tree.row('test')).not.toHaveClass(/dt-focus/);
+
+    await tree.page.locator('#blockMove').uncheck();
+    // 앞의 click 과 300ms 안에 이어지면 더블 클릭으로 처리되어 src 가 다시 열린다.
+    await tree.page.waitForTimeout(350);
+    await tree.title('src').click();
+    await keyboard.press('ArrowDown');
+    await expect(tree.row('test')).toHaveClass(/dt-focus/);
+  });
+
+  test('remove 가 false 를 돌려주면 Delete 로 삭제하지 않는다', async ({ tree }) => {
+    const { keyboard } = tree.page;
+
+    await tree.page.locator('#blockRemove').check();
+    await tree.title('docs-api').click();
+    await keyboard.press('Delete');
+    await expect(tree.log).toContainText('docs-api 삭제 막음');
+    await expect(tree.row('docs-api')).toBeVisible();
+
+    await tree.page.locator('#blockRemove').uncheck();
+    // 앞의 click 과 300ms 안에 이어지면 더블 클릭으로 처리되어 이름 편집이 시작된다.
+    await tree.page.waitForTimeout(350);
+    await tree.title('docs-api').click();
+    await keyboard.press('Delete');
+    await expect(tree.row('docs-api')).toHaveCount(0);
+  });
+
   test('Delete 는 선택 node 만 삭제한다', async ({ tree }) => {
     await tree.title('docs-api').click();
     await tree.page.keyboard.press('Delete');
@@ -122,6 +182,61 @@ test.describe('키보드', () => {
 
     await tree.expectChildren('docs', ['docs-guide', 'docs-changelog']);
     await tree.expectChildren('', ['docs', 'src', 'test', 'readme']);
+  });
+});
+
+test('node 를 누르면 숨은 요소가 focus 를 받는다', async ({ tree }) => {
+  await tree.open('keydown');
+  await tree.title('docs').click();
+  await expect(tree.page.locator('#tree .dt-focus-target')).toBeFocused();
+});
+
+test.describe('Space 는 어디를 누른 뒤에도 스크롤하지 않는다', () => {
+  const expectNoScroll = async (tree: TreePage) => {
+    // 페이지도 스크롤할 수 있게 한다.
+    await tree.page.evaluate(() => {
+      document.body.style.minHeight = '3000px';
+    });
+    const position = () => tree.page.evaluate(() => [document.querySelector('#tree')!.scrollTop, window.scrollY]);
+    const before = await position();
+    await tree.page.keyboard.press('Space');
+    await tree.page.waitForTimeout(300); // 스크롤 애니메이션이 있으면 끝나기를 기다린다.
+    expect(await position()).toEqual(before);
+  };
+
+  test('node 버튼', async ({ tree }) => {
+    await tree.open('nodeButton');
+    await tree.row('readme').hover();
+    await tree.button('readme', '삭제').click();
+    await expectNoScroll(tree);
+  });
+
+  test('이름 편집을 끝낸 뒤', async ({ tree }) => {
+    await tree.open('edit');
+    await tree.title('docs-api').dblclick();
+    await expect(tree.page.locator('#tree .dt-input')).toBeFocused();
+    await tree.page.keyboard.press('Enter');
+    await expect(tree.page.locator('#tree .dt-input')).toHaveCount(0);
+    await expectNoScroll(tree);
+  });
+
+  test('이름 편집을 Enter 로 끝내면 그 node 에서 이어서 이동한다', async ({ tree }) => {
+    await tree.open('keydown');
+    await tree.title('docs').click();
+    await tree.page.keyboard.press('ArrowDown');
+    await tree.page.keyboard.press('F2');
+    await expect(tree.page.locator('#tree .dt-input')).toBeFocused();
+    await tree.page.keyboard.press('Enter');
+    await expect(tree.page.locator('#tree .dt-focus-target')).toBeFocused();
+    await tree.page.keyboard.press('ArrowDown');
+    await expect(tree.row('docs-api')).toHaveClass(/dt-focus/);
+  });
+
+  test('node 아래 빈 영역', async ({ tree }) => {
+    await tree.open('search');
+    const box = (await tree.page.locator('#tree').boundingBox())!;
+    await tree.page.mouse.click(box.x + box.width / 2, box.y + box.height - 20);
+    await expectNoScroll(tree);
   });
 });
 

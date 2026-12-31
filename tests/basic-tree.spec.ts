@@ -131,3 +131,50 @@ test.describe('애니메이션', () => {
     await expect(tree.row('src-index')).toBeVisible();
   });
 });
+
+test.describe('펼칠 때의 스크롤', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+  test('화면에 보이는 node 를 펼쳐도 스크롤하지 않고 제자리에 있다', async ({ tree }) => {
+    const { page } = tree;
+    await tree.open('largeData');
+
+    // node 를 누르고 frame 마다 위치와 스크롤 위치를 기록한다.
+    // (locator.click 은 누르기 전에 요소를 화면에 맞추려고 스크롤할 수 있어 쓰지 않는다)
+    const pressAndSample = (id: string) =>
+      page.evaluate(
+        (nodeId) =>
+          new Promise<{ tops: number[]; scrollTops: number[] }>((resolve) => {
+            const container = document.querySelector('#tree')!;
+            const node = container.querySelector(`li[data-dt-id="${nodeId}"]>.dt-node`)!;
+            const tops: number[] = [];
+            const scrollTops: number[] = [];
+            const started = performance.now();
+            const sample = () => {
+              tops.push(Math.round(node.getBoundingClientRect().top - container.getBoundingClientRect().top));
+              scrollTops.push(Math.round(container.scrollTop));
+              if (performance.now() - started < 900) requestAnimationFrame(sample);
+              else resolve({ tops, scrollTops });
+            };
+            (node.querySelector('.dt-expander') as HTMLElement).click();
+            sample();
+          }),
+        id,
+      );
+
+    // 조금 스크롤한 뒤, 자식이 화면 아래로 넘치는 node 를 펼친다. (node 3 : 화면 아래쪽, 자식 10개)
+    await page.locator('#tree').evaluate((el) => {
+      el.scrollTop = 20;
+    });
+    const viewHeight = await page.locator('#tree').evaluate((el) => el.clientHeight);
+    const opening = await pressAndSample('10');
+    expect(opening.tops[0]).toBeGreaterThan(viewHeight - 28 * 10);
+    expect(new Set(opening.tops).size).toBe(1);
+    expect(new Set(opening.scrollTops).size).toBe(1);
+    await expect(tree.li('10')).toHaveClass(/dt-open/);
+
+    // 접을 때도 제자리에 있다.
+    const closing = await pressAndSample('10');
+    expect(new Set(closing.tops).size).toBe(1);
+  });
+});

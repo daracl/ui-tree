@@ -17,6 +17,7 @@
 - 단일 · 다중 선택, 줄 전체 선택, 키보드 조작
 - [node 오른쪽 버튼](#node-버튼)
 - [체크박스](#checkbox), [drag & drop](#dnd), [이름 편집](#edit), [검색](#search), [지연 로딩과 서버 연동](#request)
+- 수십만 개 node 를 위한 [가상 화면](#가상-화면-대량-데이터)
 - light · dark [테마](#테마)
 
 | 줄 전체 선택 | drag & drop | 검색 |
@@ -101,6 +102,7 @@ script 태그로 쓰면 `Daracl.tree` 로 접근합니다.
 | `nodeStyleClass` | node 이름에 붙일 class 를 돌려주는 함수. `(node) => string` | |
 | `buttons` | [node 오른쪽 버튼](#node-버튼) 목록 | `[]` |
 | `buttonViewMode` | 버튼 표시 방식. `'always'` · `'hover'` · `'none'` | `'hover'` |
+| `virtual` | [가상 화면](#가상-화면-대량-데이터). 보이는 줄만 그린다 | `false` |
 | `plugins` | [플러그인](#플러그인) | `{ keydown: {} }` |
 
 ### 콜백
@@ -146,6 +148,27 @@ Tree.create('#tree', {
 - `node.stateFolder` 는 item 에 `state: { folder: true }` 를 지정한 node 만 `true` 입니다. 자식이 있는 node 도 포함하려면 `node.stateFolder || node.getChildLength() > 0` 을 씁니다.
 - `visible` 은 node 를 그릴 때와 자식이 추가 · 삭제될 때 다시 확인합니다. 그 밖의 값이 바뀌었으면 `tree.changeNodeInfo(node)` 를 호출합니다.
 
+## 가상 화면 (대량 데이터)
+
+`virtual: true` 를 주면 펼쳐진 node 가운데 화면에 보이는 줄만 그립니다. node 가 수십만 개여도 그려지는 줄은 수십 개입니다.
+
+```js
+Tree.create('#tree', {
+  items, // 예: 500,000개
+  virtual: true,
+  style: { height: 420 }, // tree 영역에 높이가 있어야 한다
+});
+```
+
+옵션 · 플러그인 · API 는 기본 화면과 같게 씁니다. 다음은 다릅니다.
+
+- tree 영역(`#tree`)이 스크롤 영역이 됩니다. 높이를 지정해야 합니다.
+- 줄 높이는 모두 같아야 합니다 (기본 28px).
+- node 를 중첩하지 않고 `ul.dt-root` 아래에 한 줄씩 둡니다 (`.dt-children` 이 없다). 깊이는 왼쪽 여백으로 표시합니다.
+- 화면 밖의 node 는 element 가 없습니다. `selectNode` · `focusNode` 콜백의 `element` 가 `null` 일 수 있습니다.
+- 열기 · 닫기 애니메이션은 하지 않습니다.
+- 닫힌 node 안의 선택 · 체크 상태도 데이터에 남아 있어 다시 열면 표시됩니다.
+
 ## 플러그인
 
 `plugins` 에 이름을 넣으면 켜집니다. `keydown` 만 처음부터 켜져 있습니다.
@@ -168,7 +191,23 @@ Tree.create('#tree', {
 | `inside` | 다른 node 안에 놓을 때의 위치. `'last'` · `'first'` | `'last'` |
 | `start` | drag 시작. `{ item, selectNodes, evt }`. `false` 를 돌려주면 취소한다 | |
 | `drop` | 옮기기 직전. `{ item, dropItem, position, evt }`. `position` 은 `'prev'` · `'next'` · `'child'`. `false` 를 돌려주면 옮기지 않는다 | |
+| `allow` | drag 중에 놓을 수 있는 위치인지 물어본다. `{ item, dropItem, position, selectNodes }`. `false` 를 돌려주면 ✖ 로 표시하고, 놓아도 옮기지 않으며 `drop` 도 호출하지 않는다 | |
 | `marginTop` · `marginLeft` | 마우스와 drag 표시의 간격(px) | `10` |
+
+`allow` 는 마우스를 움직일 때마다 호출될 수 있으므로 가벼운 판단만 합니다. 예를 들어 같은 부모 안에서 순서만 바꾸게 하려면 다음과 같이 씁니다.
+
+```js
+dnd: {
+  // 다른 부모로 옮기기와 자식으로 넣기를 막는다.
+  allow: ({ item, dropItem, position }) => position !== 'child' && item.pid === dropItem.pid,
+}
+```
+
+drag 중에 tree 영역의 위 · 아래 끝에 대고 있으면 자동으로 스크롤됩니다(tree 영역을 더 스크롤할 수 없으면 화면 끝에서 페이지를 스크롤합니다). 끝에 가까울수록 빨라집니다.
+
+터치 화면에서는 node 를 0.3초 누르고 있으면 drag 가 시작됩니다. 누르자마자 움직이면 화면 스크롤로 처리하고, drag 중에는 화면이 스크롤되지 않습니다.
+
+drag 표시(`.dt-drag-helper`)는 `document.body` 에 `position: fixed` 로 그리므로 문서 크기를 바꾸지 않습니다. `tree.destroy()` 를 호출하면 함께 지워집니다.
 
 ### edit
 
@@ -186,9 +225,23 @@ Tree.create('#tree', {
 | --- | --- |
 | ↑ · ↓ | 이전 · 다음 node 로 이동 |
 | ← · → | 닫기 · 열기. 이미 닫혔거나 열렸으면 부모 · 첫 자식으로 이동 |
+| Home · End | 처음 · 마지막 node 로 이동 |
+| PageUp · PageDown | 한 화면 위 · 아래 node 로 이동 |
 | Enter · Space | 선택 |
 | F2 | 이름 편집 (`edit` 플러그인) |
 | Delete | node 삭제 |
+
+| 옵션 | 내용 |
+| --- | --- |
+| `keyNavHandler` | 키보드로 focus 를 다른 node 로 옮기기 전. `{ code, item, evt }` — `code` 는 `'ArrowUp'` · `'Home'` 등 키 코드, `item` 은 이동할 node. `false` 를 돌려주면 옮기지 않는다 |
+| `remove` | Delete 키로 node 를 지우기 전. `{ item, evt }`. `false` 를 돌려주면 지우지 않는다. 없으면 바로 지운다 |
+
+```js
+keydown: {
+  // 확인한 뒤에 지운다. 나중에 결정하는 확인 창이면 false 를 돌려주고, 확인된 뒤 item.remove() 를 호출한다.
+  remove: ({ item }) => confirm(`"${item.text}" 을(를) 삭제할까요?`),
+}
+```
 
 ### search
 

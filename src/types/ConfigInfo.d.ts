@@ -4,6 +4,7 @@ import type Dnd from '@/plugins/Dnd';
 import type Keydown from '@/plugins/Keydown';
 import type Request from '@/plugins/Request';
 import type { Search } from '@/plugins/Search';
+import type { TreeDataManager } from '@/service/TreeDataManager';
 
 export interface OptionCallback {
   (...params: any[]): any;
@@ -65,6 +66,13 @@ export interface ConfigInfo {
    * @type {Search}
    */
   search: Search;
+
+  /**
+   * 데이터 service. 화면 없이 펼쳐진 node 목록과 상태를 관리한다.
+   *
+   * @type {TreeDataManager}
+   */
+  dataManager: TreeDataManager;
 
   /**
    * request object

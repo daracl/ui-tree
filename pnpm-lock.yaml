@@ -186,11 +186,11 @@ importers:
   .:
     dependencies:
       '@daracl/ui-style':
-        specifier: '>=0.0.8 <0.1.0'
+        specifier: ^0.0.8
         version: 0.0.8(sass@1.109.0)
     devDependencies:
       '@daracl/core':
-        specifier: 0.0.16
+        specifier: ^0.0.16
         version: 0.0.16
       '@daracl/lint-config':
         specifier: 0.0.7

@@ -2,10 +2,13 @@
 @use './node';
 @use './wholerow';
 @use './dnd';
+@use './virtual';
 
 @mixin all {
   @include children.children;
   @include node.node;
   @include wholerow.wholeRow;
+  @include dnd.dragNode;
   @include dnd.dropHelper;
+  @include virtual.virtual;
 }

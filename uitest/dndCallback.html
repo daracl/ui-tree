@@ -18,8 +18,13 @@
       <ul class="check-list">
         <li>"(잠금)" node 는 drag 표시가 나타나지 않는다 (start 가 false).</li>
         <li>파일 아래로 놓으면 이동하지 않는다 (drop 이 false).</li>
-        <li>막힌 뒤에도 다른 node 의 drag · 클릭이 정상 동작한다.</li>
+        <li>막힌 뒤에도 다른 node 의 drag · 클릭이 정상 동작한다. 다음 drag 를 시작한 직후에 ✔ · ✚ 가 보이지 않는다.</li>
+        <li>"같은 부모 안에서만 이동" 을 체크하면 다른 부모 · 자식 위치에서 ✖ 로 보이고, 놓아도 drop 로그가 남지 않는다 (allow 가 false).</li>
+        <li>drag 표시를 화면 아래 · 오른쪽 끝으로 가져가도 페이지에 스크롤 막대가 생기지 않는다.</li>
       </ul>
+      <div class="example-toolbar">
+        <label><input type="checkbox" id="sameParent" /> 같은 부모 안에서만 이동 (allow)</label>
+      </div>
       <div class="example-layout">
         <div>
           <div id="tree" class="tree-view"></div>

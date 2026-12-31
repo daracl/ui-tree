@@ -41,14 +41,54 @@ export function expanderClick(treeContext: Tree, el: Element | string | NodeList
     },
     '.dt-expander.dt-visible',
   );
+}
 
-  const treeElement = treeContext.getRootElement();
+/**
+ * 키 입력을 받는 요소(.dt-focus-target)로 focus 를 모으는 이벤트
+ *
+ * @export
+ * @param {Tree} treeContext
+ */
+export function focusEvent(treeContext: Tree) {
+  const containerElement = treeContext.getContainerElement();
+  const rootElement = treeContext.getRootElement();
 
-  eventOff(treeElement, 'focusout');
-  eventOn(treeElement, 'focusout', (e: Event, ele: Element) => {
-    removeClass(treeElement.querySelectorAll('.dt-node.dt-focus'), 'dt-focus');
+  // 같은 영역에 tree 를 다시 만들 때 이전 tree 의 이벤트를 지운다.
+  focusEventOff(treeContext);
+
+  // node 를 누르면 root 가 focus 를 받는다. 누르는 중에 focus 를 옮기면 node drag 가 취소되므로 뗄 때 넘긴다.
+  eventOn(containerElement, 'mouseup.focus', () => {
+    if (document.activeElement === rootElement) {
+      treeContext.setFocusIn();
+    }
+  });
+
+  // node 가 없는 빈 영역. 스크롤바는 제외한다.
+  eventOn(containerElement, 'mousedown.focus', (e: MouseEvent) => {
+    if (e.target !== containerElement) return;
+    if (e.offsetX >= containerElement.clientWidth || e.offsetY >= containerElement.clientHeight) return;
+
+    e.preventDefault();
+    treeContext.setFocusIn();
+  });
+
+  // tree 밖으로 나갈 때만 focus node 표시를 지운다.
+  eventOn(containerElement, 'focusout.focus', (e: FocusEvent) => {
+    if (e.relatedTarget instanceof Node && containerElement.contains(e.relatedTarget)) return;
+
+    treeContext.view.clearFocus();
     treeContext.config.focusNode = null;
   });
+}
+
+/**
+ * focus 이벤트 해제
+ *
+ * @export
+ * @param {Tree} treeContext
+ */
+export function focusEventOff(treeContext: Tree) {
+  eventOff(treeContext.getContainerElement(), 'mousedown.focus mouseup.focus focusout.focus');
 }
 
 /**
@@ -121,15 +161,15 @@ export function textClick(treeContext: Tree, el: Element | string | NodeList) {
 export function buttonClick(treeContext: Tree, el: Element) {
   if (!nodeUtils.isButtonView(treeContext.options)) return;
 
-  // 버튼을 끌어도 node drag 가 시작되지 않게 하고, tree 의 focus 도 유지한다.
+  // 버튼을 끌어도 node drag 가 시작되지 않게 하고, focus 는 tree 에 둔다.
   eventOn(
     el,
     'mousedown.button',
     (e: Event) => {
       e.preventDefault();
 
-      // 기본 동작을 막으면 편집 중인 input 이 닫히지 않으므로 직접 끝낸다.
-      el.querySelector<HTMLElement>('.dt-node-title .dt-input')?.blur();
+      // 기본 동작을 막으면 focus 가 옮겨지지 않으므로 직접 옮긴다. (편집 중인 input 도 닫힌다)
+      treeContext.setFocusIn();
     },
     '.dt-node-button',
   );

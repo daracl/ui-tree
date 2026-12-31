@@ -4,9 +4,10 @@
 // drag & drop (dnd 플러그인)
 
 // drag 중 마우스를 따라다니는 표시. document.body 에 추가되므로 .daracl-tree 밖에서 include 한다.
+// 화면 기준(fixed)으로 둔다. absolute 면 화면 끝에서 문서 크기를 늘려 스크롤 막대가 생겼다 없어진다.
 @mixin dragHelper {
   .dt-drag-helper {
-    position: absolute;
+    position: fixed;
     z-index: #{style.$z-dropdown};
     display: none;
     height: 26px;
@@ -39,6 +40,16 @@
       content: '\271A ' !important;
       color: #04aa6d;
     }
+  }
+}
+
+// drag 할 수 있는 node. 터치로 길게 누를 때 글자 선택 · 미리보기 메뉴가 뜨지 않게 한다.
+// (터치하는 동안에는 draggable 값이 false 로 바뀌므로 값과 관계없이 속성으로 찾는다)
+@mixin dragNode {
+  .dt-node[draggable] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "@daracl/tree",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "sideEffects": false,
   "description": "Daracl tree",
   "author": {
@@ -56,10 +56,10 @@
     "@daracl/core": ">=0.0.16"
   },
   "dependencies": {
-    "@daracl/ui-style": ">=0.0.8 <0.1.0"
+    "@daracl/ui-style": "^0.0.8"
   },
   "devDependencies": {
-    "@daracl/core": "0.0.16",
+    "@daracl/core": "^0.0.16",
     "@daracl/lint-config": "0.0.7",
     "@playwright/test": "^1.55.1",
     "@types/jest": "^29.5.14",

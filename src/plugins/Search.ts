@@ -3,8 +3,7 @@ import type { TreeNode } from '@t/TreeNode';
 import type { Tree } from '../Tree';
 
 import type { SearchCallback } from '../types/Options';
-import { addClass, createMatcher, isFunction, removeClass } from '@daracl/core';
-import nodeUtils from '@/util/nodeUtils';
+import { createMatcher, isFunction } from '@daracl/core';
 import { normalizeText } from '@/util/searchUtil';
 import { objectMerge } from '@/util/utils';
 
@@ -46,9 +45,6 @@ export class Search {
 
     const mainTree = this.tree;
 
-    const mainElement = this.tree.getRootElement();
-    removeClass(mainElement.querySelectorAll('.dt-node.dt-highlight'), 'dt-highlight');
-
     // 검색 수행
     const startNode = id ? mainTree.config.allNode[id] : mainTree.config.rootNode;
 
@@ -60,18 +56,16 @@ export class Search {
       }
     }
 
-    if (searchResult.length < 1) return [];
+    // 찾은 node 를 열고 강조 표시한다. 표시는 화면이 한다.
+    const view = mainTree.view;
+    view.batch(() => {
+      for (const node of searchResult) {
+        mainTree.openNode(node.id);
+      }
+      view.setHighlightNodes(searchResult);
+    });
 
-    let firstResultNode;
-    // 결과 하이라이팅 및 노드 열기
-    for (const node of searchResult) {
-      if (!firstResultNode) firstResultNode = node;
-      mainTree.openNode(node.id);
-      const titleEl = nodeUtils.nodeIdToNodeElement(mainElement, node.id);
-      addClass(titleEl, 'dt-highlight');
-    }
-
-    if (firstResultNode) firstResultNode.focus();
+    searchResult[0]?.focus();
 
     return searchResult;
   }

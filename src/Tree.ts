@@ -1,18 +1,21 @@
 import type { ConfigInfo } from '@t/ConfigInfo';
 import type { NodeButton, Options } from '@t/Options';
 import type { TreeNode } from '@t/TreeNode';
-import { addAttr, addClass, hasProperty, isArray, isBlank, isNumeric, isUndefined, removeClass, uuid } from '@daracl/core';
+import type { TreeView } from './view/TreeView';
+import { addAttr, hasProperty, isArray, isBlank, isNumeric, isUndefined, uuid } from '@daracl/core';
 import { CHECK_STATE, DEFAULT_ROOT_NODE_ID } from './constants';
-import { buttonClick, expanderClick, textClick } from './event/initEvents';
+import { buttonClick, expanderClick, focusEvent, focusEventOff, textClick } from './event/initEvents';
 import { Checkbox } from './plugins/Checkbox';
 import { Dnd } from './plugins/Dnd';
 import { Keydown } from './plugins/Keydown';
 import { Request } from './plugins/Request';
 import { Search } from './plugins/Search';
+import { TreeDataManager } from './service/TreeDataManager';
 import { TreeNodeInfo } from './TreeNodeInfo';
 import { TreeNodeRenderer } from './TreeNodeRenderer';
-import nodeUtils, { nodeIdSelector } from './util/nodeUtils';
+import nodeUtils from './util/nodeUtils';
 import { objectMerge } from './util/utils';
+import { createView } from './view/createView';
 
 declare const APP_VERSION: string;
 
@@ -82,14 +85,25 @@ export class Tree {
 
   private rootElement: HTMLElement;
 
-  public config: ConfigInfo;
+  // 키 입력을 받는 화면에 보이지 않는 요소. tree 를 누르면 focus 를 이 요소로 모은다.
+  private focusTargetElement: HTMLElement;
 
-  private isInit: boolean = false;
+  public config: ConfigInfo;
 
   private treeNodeRenderer: TreeNodeRenderer;
 
+  /**
+   * 화면. tree 를 그리고 바꾸는 일은 모두 화면이 한다. (기본 화면 NestedView, virtual 옵션이면 VirtualView)
+   *
+   * @internal
+   */
+  public view: TreeView;
+
   // 부모가 아직 추가되지 않은 item (부모 id → item 목록). 부모가 추가될 때 붙인다.
   private pendingItems = new Map<string, any[]>();
+
+  // addNode 로 표시 내용(이름 · 아이콘 등)이 바뀐 기존 node. 화면이 다시 만든다.
+  private updatedNodes = new Set<TreeNode>();
 
   constructor(selector: string, options: Options) {
     const containerElement = document.querySelector<HTMLElement>(selector);
@@ -137,11 +151,22 @@ export class Tree {
     containerElement.append(rootElement);
     this.rootElement = rootElement;
 
+    const focusTargetElement = document.createElement('div');
+    addAttr(focusTargetElement, { class: 'dt-focus-target', tabindex: '-1' });
+    // Tab 으로 첫 node 의 버튼부터 이동할 수 있게 목록 앞에 둔다.
+    rootElement.before(focusTargetElement);
+    this.focusTargetElement = focusTargetElement;
+
     this.initConfig();
 
     this.treeNodeRenderer = new TreeNodeRenderer(this, this.options);
 
+    this.view = createView(this);
+
     this.init();
+
+    // destroy 하지 않고 같은 영역에 다시 만든 경우, 이전 tree 가 document.body 에 둔 drag 표시를 지운다.
+    ALL_INSTANCE[selector]?.config?.dnd?.destroy();
 
     ALL_INSTANCE[selector] = this;
   }
@@ -162,6 +187,33 @@ export class Tree {
    */
   public getRootElement() {
     return this.rootElement;
+  }
+
+  /**
+   * node 한 줄을 만드는 renderer
+   *
+   * @internal
+   */
+  public getNodeRenderer() {
+    return this.treeNodeRenderer;
+  }
+
+  /**
+   * 여러 변경을 묶어 처리한다. 가상 화면은 끝난 뒤 한 번만 그린다.
+   *
+   * @internal
+   */
+  public batch<T>(fn: () => T): T {
+    return this.view.batch(fn);
+  }
+
+  /**
+   * tree 가 키 입력을 받게 focus 를 준다. 스크롤 위치는 바꾸지 않는다.
+   *
+   * @internal
+   */
+  public setFocusIn() {
+    this.focusTargetElement.focus({ preventScroll: true });
   }
 
   /**
@@ -236,6 +288,7 @@ export class Tree {
       plugins.edit = objectMerge({}, EDIT_DEFAULT_OPTIONS, plugins.edit);
     }
 
+    this.config.dataManager = new TreeDataManager(this);
     this.config.request = new Request(this);
     this.config.checkbox = new Checkbox(this);
     this.config.search = new Search(this);
@@ -248,6 +301,8 @@ export class Tree {
 
   private initEvt() {
     this.config.keydown = new Keydown(this);
+
+    focusEvent(this);
 
     expanderClick(this, this.rootElement);
 
@@ -289,27 +344,29 @@ export class Tree {
    * @param options {Object} add options
    */
   public addNode(nodeItem: any[] | any, parentId?: any, options?: any) {
+    this.batch(() => this.addNodeItems(nodeItem, parentId));
+  }
+
+  private addNodeItems(nodeItem: any[] | any, parentId?: any) {
     const nodeArr = isArray(nodeItem) ? [...nodeItem] : [nodeItem];
     const rootNode = this.config.rootNode;
 
     // 자식 목록이 바뀐 node (다시 그릴 대상)
     const changedNodes = new Set<TreeNode>();
+    this.updatedNodes = new Set<TreeNode>();
     for (const node of nodeArr) {
       this.treeGrid(node, parentId, changedNodes);
     }
 
     // 처음에는 root 부터 전체를 그린다.
-    if (!this.isInit) {
+    if (!this.view.isRendered()) {
       this.render(rootNode.id);
       rootNode.open();
       return;
     }
 
-    // 다시 그릴 node 의 상위 node 도 대상이면 상위 node 를 그릴 때 함께 그려진다.
-    const renderNodes = [...changedNodes].filter((node) => !this.hasParentIn(node, changedNodes));
-    for (const node of renderNodes) {
-      this.render(node.id);
-    }
+    // 자식 목록이 바뀐 node 를 다시 그린다.
+    this.view.renderChanged(changedNodes, this.updatedNodes);
 
     // 추가한 node 가 보이도록 부모를 연다. (이번에 함께 추가한 node 는 자신의 열림 상태를 따른다)
     const addIds = new Set(nodeArr.map((node) => String(node[this.options.itemKey.id])));
@@ -327,20 +384,6 @@ export class Tree {
     for (const node of openNodes) {
       node.open();
     }
-  }
-
-  /**
-   * 상위 node 가 nodes 에 들어 있는지 여부
-   */
-  private hasParentIn(node: TreeNode, nodes: Set<TreeNode>): boolean {
-    const visited = new Set<TreeNode>();
-    let parentNode = this.config.allNode[node.pid];
-    while (parentNode && !visited.has(parentNode)) {
-      if (nodes.has(parentNode)) return true;
-      visited.add(parentNode);
-      parentNode = this.config.allNode[parentNode.pid];
-    }
-    return false;
   }
 
   public createNode(nodeInfo: any) {
@@ -388,8 +431,10 @@ export class Tree {
     }
 
     let addNodeItem;
+    let isNewNode = false;
     if (this.config.allNode[id]) {
       addNodeItem = this.config.allNode[id];
+      this.updatedNodes.add(addNodeItem);
 
       // 표시 정보를 새 item 값으로 바꾼다. (열림 · 체크 상태는 유지한다)
       const itemKey = this.options.itemKey;
@@ -417,9 +462,10 @@ export class Tree {
       addNodeItem.orgin = node;
     } else {
       addNodeItem = new TreeNodeInfo(node, pid, this);
+      isNewNode = true;
     }
 
-    parentNode.addChild(addNodeItem);
+    parentNode.addChild(addNodeItem, isNewNode);
     changedNodes.add(parentNode);
 
     if (parentNode.checkState == CHECK_STATE.CHECKED) {
@@ -462,7 +508,7 @@ export class Tree {
     // 이미 다른 node 가 쓰는 id 면 바꾸지 않는다.
     if (node.id === id || (allNode[id] && allNode[id] !== node)) return;
 
-    nodeUtils.nodeIdToElement(this.rootElement, node.id)?.setAttribute('data-dt-id', String(id));
+    this.view.updateNodeId(node, id);
     delete allNode[node.id];
     node.id = id;
     allNode[id] = node;
@@ -477,72 +523,7 @@ export class Tree {
    * @internal
    */
   public render(id: any) {
-    let renderNode: TreeNode;
-
-    if (id === this.config.rootNode.id && !this.isInit) {
-      this.isInit = true;
-      renderNode = this.config.rootNode;
-
-      const liElement = this.treeNodeRenderer.createNodeElement(
-        renderNode,
-        this.options.enableRootNode ? '' : 'display:none',
-        true,
-        true,
-      );
-
-      const ulElement = this.treeNodeRenderer.createChildNodeElement(renderNode);
-      ulElement.appendChild(this.treeNodeRenderer.getNodeRender(renderNode));
-
-      liElement.appendChild(ulElement);
-
-      // init tree element
-      this.rootElement.appendChild(liElement);
-    } else {
-      // root node 의 id 는 빈 값('')일 수 있으므로 id 가 비었는지가 아니라 node 가 있는지로 판단한다.
-      renderNode = this.config.allNode[id];
-
-      if (!renderNode) return;
-
-      const renderNodeElement = nodeUtils.nodeIdToElement(this.rootElement, renderNode.id) as HTMLElement;
-
-      if (!renderNodeElement) return;
-
-      // 선택 · focus 표시는 element 에만 있으므로 다시 그린 뒤 되돌린다.
-      const stateIds = (className: string) =>
-        Array.from(renderNodeElement.querySelectorAll(`.dt-node.${className}`)).map((el) =>
-          nodeUtils.nodeLiElement(el)?.getAttribute('data-dt-id'));
-      const selectedIds = stateIds('dt-selected');
-      const focusIds = stateIds('dt-focus');
-
-      const childNodeElemnt = renderNodeElement.querySelector(':scope>.dt-children');
-
-      const nodeElement = this.treeNodeRenderer.getNodeRender(renderNode);
-      // dt-children없을때 생성하고 추가
-      if (!childNodeElemnt) {
-        const ulElement = this.treeNodeRenderer.createChildNodeElement(renderNode);
-        ulElement.appendChild(nodeElement);
-
-        renderNodeElement.appendChild(ulElement);
-      } else {
-        if (typeof childNodeElemnt.replaceChildren == 'function') {
-          childNodeElemnt.replaceChildren(nodeElement);
-        } else {
-          childNodeElemnt.textContent = '';
-          childNodeElemnt.appendChild(nodeElement);
-        }
-      }
-
-      this.setNodeContent(renderNode);
-
-      for (const selectedId of selectedIds) {
-        addClass(nodeUtils.nodeIdToNodeElement(this.rootElement, selectedId), 'dt-selected');
-      }
-      for (const focusId of focusIds) {
-        addClass(nodeUtils.nodeIdToNodeElement(this.rootElement, focusId), 'dt-focus');
-      }
-    }
-
-    this.config.checkbox.setNodeCheck(renderNode);
+    this.view.render(id);
   }
 
   /**
@@ -552,39 +533,8 @@ export class Tree {
    * @param {TreeNode} changeNodeInfo
    */
   public changeNodeInfo = (changeNodeInfo: TreeNode) => {
-    // 하위 node 의 element 를 바꾸지 않도록 자신의 node element 안에서만 찾는다.
-    const spanEle = this.rootElement.querySelector(`${nodeIdSelector(changeNodeInfo.id)}>.dt-node .dt-node-title > span`);
-
-    if (spanEle) {
-      spanEle.textContent = changeNodeInfo.text;
-    }
-
-    // 아이콘 · 접기 표시 변경.
-    this.setNodeContent(changeNodeInfo);
+    this.view.updateNode(changeNodeInfo);
   };
-
-  private setNodeContent(selectedNode: TreeNode) {
-    const parentElement = this.rootElement.querySelector(`${nodeIdSelector(selectedNode.id)}>.dt-node`);
-
-    if (parentElement) {
-      // 아이콘 활성화 일경우 아이콘 변경.
-      if (this.options.enableIcon) {
-        const iconElement = parentElement.querySelector('i.dt-icon');
-        removeClass(iconElement, 'dt-folder dt-file');
-        addClass(iconElement, nodeUtils.getIcon(selectedNode));
-      }
-
-      if (nodeUtils.isFolder(selectedNode) && parentElement.querySelector('.dt-expander.dt-visible') == null) {
-        // 폴더가 아닐 경우 폴더로 변경.
-        addClass(parentElement.querySelector('.dt-expander'), 'dt-visible');
-      } else if (!nodeUtils.isFolder(selectedNode) && parentElement.querySelector('.dt-expander.dt-visible')) {
-        // 폴더일 경우 일반 노드로 변경.
-        removeClass(parentElement.querySelector('.dt-expander'), 'dt-visible');
-      }
-
-      this.treeNodeRenderer.setNodeButtons(parentElement, selectedNode);
-    }
-  }
 
   /**
    * 설정 옵션 얻기
@@ -673,6 +623,10 @@ export class Tree {
    * 노드 열기
    */
   public openNode(id: string | number) {
+    this.batch(() => this.openNodeAndParents(id));
+  }
+
+  private openNodeAndParents(id: string | number) {
     const node = this.config.allNode[id];
     if (!node) {
       return;
@@ -739,16 +693,7 @@ export class Tree {
    * @returns {TreeNode} 선택된 tree node
    */
   public getSelectNodes(): TreeNode[] {
-    const selectNodeList = this.rootElement.querySelectorAll('.dt-selected');
-    if (selectNodeList) {
-      const result: TreeNode[] = [];
-      for (const node of selectNodeList) {
-        result.push(nodeUtils.elementToTreeNode(node, this));
-      }
-      return result;
-    }
-
-    return [];
+    return this.view.getSelectedNodes();
   }
 
   /**
@@ -766,6 +711,10 @@ export class Tree {
    * @returns 삭제된 노드 값
    */
   public remove(...ids: string[] | number[]) {
+    return this.batch(() => this.removeNodes(ids));
+  }
+
+  private removeNodes(ids: string[] | number[]) {
     const reval = [];
     for (const id of ids) {
       const removeNode = this.config.allNode[id];
@@ -806,6 +755,10 @@ export class Tree {
   }
 
   public destroy = () => {
+    // drag 표시는 document.body 에 있어 컨테이너를 비워도 남으므로 플러그인이 지운다.
+    this.config.dnd?.destroy();
+    this.view.destroy();
+    focusEventOff(this);
     addAttr(this.rootElement, { class: this.orginStyleClass, style: this.orginStyle });
     this.initContainerElement();
 

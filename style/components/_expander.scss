@@ -10,7 +10,8 @@
 
     &.dt-visible {
       cursor: pointer;
-      transition: transform 0.18s ease-out;
+      // 자식 영역을 펼치는 애니메이션(animateUtils 의 slide)과 같은 곡선으로 돌린다.
+      transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1);
       background-size: 14px 14px;
       background-position: center center;
       background-repeat: no-repeat;

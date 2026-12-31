@@ -119,56 +119,6 @@ export class TreeNodeRenderer {
     return buttonElement;
   }
 
-  public createChildNodeElement(renderNode: TreeNode): HTMLElement {
-    const ulElement = document.createElement('ul');
-    ulElement.className = 'dt-children';
-    return ulElement;
-  }
-
-  /**
-   * getNodeRender
-   *
-   * 주어진 노드의 자식들을 재귀적으로 탐색하여 DocumentFragment 형태로 반환합니다.
-   * 반환된 DocumentFragment는 안전하게 DOM에 appendChild로 삽입할 수 있습니다.
-   *
-   * @param {TreeNode} node - 렌더링할 노드
-   * @returns {DocumentFragment} 생성된 노드 조각
-   */
-  public getNodeRender(node: TreeNode): DocumentFragment {
-    const nodeFragmentElement = document.createDocumentFragment();
-
-    const childNodes = node?.childNodes ?? this.tree.config.rootNode.childNodes;
-
-    const childLength = childNodes.length;
-
-    node.renderChildLength = childLength;
-
-    if (childLength < 1) return nodeFragmentElement;
-
-    const stylePaddingLeft = childLength > 0 ? nodeUtils.textContentPadding(childNodes[0].depth, this.tree) : 0;
-
-    for (let i = 0; i < childLength; i++) {
-      const childNode = childNodes[i];
-
-      const childNodeLength = childNode.getChildLength();
-
-      const liElement = this.createNodeElement(childNode, `padding-left:${stylePaddingLeft}px`, childNode.isOpen);
-
-      if (childNode.isOpen && childNodeLength > 0) {
-        const ulElement = this.createChildNodeElement(childNode);
-        ulElement.appendChild(this.getNodeRender(childNode));
-        liElement.appendChild(ulElement);
-      } else {
-        // 자식을 그리지 않았으므로 열 때 다시 그리게 한다.
-        childNode.renderChildLength = 0;
-      }
-
-      nodeFragmentElement.appendChild(liElement);
-    }
-
-    return nodeFragmentElement;
-  }
-
   /**
    * 트리 노드 생성
    *

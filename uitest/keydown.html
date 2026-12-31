@@ -17,12 +17,17 @@
       <p>node 를 클릭한 뒤 키보드로 조작합니다. tree 높이를 작게 해 스크롤을 확인합니다.</p>
       <ul class="check-list">
         <li>↑ ↓ 로 이동, → 로 열기, ← 로 닫기 또는 부모로 이동한다.</li>
+        <li>Home · End 로 처음 · 마지막 node, PageUp · PageDown 으로 한 화면씩 이동한다.</li>
         <li>Enter · Space 로 focus 된 node 를 선택한다.</li>
         <li>Space 를 눌러도 tree 가 한 페이지 내려가지 않는다 (scrollTop 확인).</li>
         <li>F2 로 이름을 편집하고, 편집 중에는 Delete · Space · 방향키가 글자 입력으로 동작한다.</li>
+        <li>"test 폴더로 이동 막기" 를 켜면 방향키로 test 폴더에 들어갈 수 없다 (keyNavHandler).</li>
         <li>Delete 는 선택한 node 하나만 삭제한다. 화살표만 클릭한 상태에서는 아무것도 삭제하지 않는다.</li>
+        <li>"Delete 삭제 막기" 를 체크하면 Delete 를 눌러도 삭제되지 않는다 (remove 가 false).</li>
       </ul>
       <div class="example-toolbar">
+        <label><input type="checkbox" id="blockMove" /> test 폴더로 이동 막기</label>
+        <label><input type="checkbox" id="blockRemove" /> Delete 삭제 막기</label>
         <span role="status">scrollTop : <b id="scrollTop">0</b></span>
       </div>
       <div class="example-layout">

@@ -73,6 +73,14 @@ export interface Options {
   nodeStyleClass?: OptionCallback;
 
   /**
+   * 가상 화면 사용 여부 default false
+   *
+   * true 면 보이는 줄만 그린다. (node 가 아주 많을 때 사용)
+   * tree 영역에 높이가 있어야 하고, 줄 높이는 모두 같아야 한다. 열기 · 닫기 애니메이션은 하지 않는다.
+   */
+  virtual?: boolean;
+
+  /**
    * node 오른쪽 버튼 목록
    */
   buttons?: NodeButton[];
@@ -260,6 +268,15 @@ export interface DndOptions {
    * @type {OptionCallback}
    */
   start: OptionCallback;
+
+  /**
+   * drag 중에 놓을 수 있는 위치인지 물어본다. false 를 돌려주면 ✖ 로 표시하고, 놓아도 옮기지 않으며 drop 도 호출하지 않는다.
+   * 파라미터 : { item: drag 한 node, dropItem: 대상 node, position: 'prev' | 'next' | 'child', selectNodes: 함께 옮기는 node }
+   * 마우스를 움직일 때마다 호출될 수 있으므로 가벼운 판단만 한다.
+   *
+   * @type {?OptionCallback}
+   */
+  allow?: OptionCallback;
 }
 
 /**
@@ -269,7 +286,25 @@ export interface DndOptions {
  * @interface KeydownOption
  * @typedef {KeydownOption}
  */
-export interface KeydownOptions {}
+export interface KeydownOptions {
+  /**
+   * 키보드로 focus 를 다른 node 로 옮기기 전에 호출한다. false 를 돌려주면 옮기지 않는다.
+   * 파라미터 : { code, item: 이동할 node, evt: keydown event }
+   * code : 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight' | 'Home' | 'End' | 'PageUp' | 'PageDown'
+   *
+   * @type {?OptionCallback}
+   */
+  keyNavHandler?: OptionCallback;
+
+  /**
+   * Delete 키로 node 를 지우기 전에 호출한다. false 를 돌려주면 지우지 않는다. 없으면 바로 지운다.
+   * 파라미터 : { item: 지울 node, evt: keydown event }
+   * 확인 창처럼 나중에 결정할 때는 false 를 돌려주고, 확인된 뒤 item.remove() 를 직접 호출한다.
+   *
+   * @type {?OptionCallback}
+   */
+  remove?: OptionCallback;
+}
 
 /**
  * search option

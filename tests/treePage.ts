@@ -14,7 +14,7 @@ export class TreePage {
   /** uitest/<name>.html 을 열고 tree 가 그려질 때까지 기다린다. */
   async open(name: string) {
     await this.page.goto(`${name}.html`);
-    await expect(this.page.locator('.daracl-tree .dt-children .dt-node').first()).toBeVisible();
+    await expect(this.page.locator('.daracl-tree .dt-node:visible').first()).toBeVisible();
   }
 
   get log(): Locator {
