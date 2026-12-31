@@ -19,7 +19,8 @@ import nodeUtils from '@/util/nodeUtils';
 export abstract class BaseView implements TreeView {
   protected readonly tree: Tree;
 
-  protected readonly containerElement: HTMLElement;
+  // 스크롤 영역. toolbar 를 쓰면 tree 영역 안의 .dt-body, 아니면 tree 영역 자신이다.
+  protected readonly scrollElement: HTMLElement;
 
   protected readonly rootElement: HTMLElement;
 
@@ -27,7 +28,7 @@ export abstract class BaseView implements TreeView {
 
   constructor(tree: Tree) {
     this.tree = tree;
-    this.containerElement = tree.getContainerElement();
+    this.scrollElement = tree.getScrollElement();
     this.rootElement = tree.getRootElement();
   }
 
@@ -58,6 +59,8 @@ export abstract class BaseView implements TreeView {
   public abstract setCheckState(node: TreeNode, state: number): void;
 
   public abstract setHighlightNodes(nodes: TreeNode[]): void;
+
+  public abstract setHighlightCurrent(node: TreeNode | null): void;
 
   // ---------------------------------------------------------------- 그리기
 
@@ -124,9 +127,9 @@ export abstract class BaseView implements TreeView {
     if (parentElement) {
       // 아이콘 활성화 일경우 아이콘 변경.
       if (this.tree.options.enableIcon) {
+        // 이전 아이콘 class(사용자 정의 포함)가 남지 않게 통째로 바꾼다.
         const iconElement = parentElement.querySelector('i.dt-icon');
-        removeClass(iconElement, 'dt-folder dt-file');
-        addClass(iconElement, nodeUtils.getIcon(node));
+        if (iconElement) iconElement.className = `dt-icon ${nodeUtils.getIcon(node, this.tree.options.getIcon)}`;
       }
 
       if (nodeUtils.isFolder(node) && parentElement.querySelector('.dt-expander.dt-visible') == null) {

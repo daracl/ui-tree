@@ -1,4 +1,5 @@
 import type { TreeNode } from './TreeNode';
+import type { Tree } from '@/Tree';
 
 export interface OptionCallback {
   (...params: any[]): any;
@@ -31,6 +32,64 @@ export interface NodeButton {
    */
   visible?: boolean | ((node: TreeNode) => boolean);
   click?: (info: NodeButtonClickInfo) => void;
+}
+
+/**
+ * toolbar 버튼 클릭 callback 파라미터
+ */
+export interface ToolbarClickInfo {
+  name: string; // 항목 이름
+  tree: Tree;
+  evt: Event;
+}
+
+/**
+ * toolbar 항목
+ *
+ * name 이 기본 항목('search' · 'expandAll' · 'collapseAll' · 'divider' · 'spacer')이면 그 항목의 기본값에 덮어쓴다.
+ * (예: { name: 'expandAll', title: '모두 펼치기' })
+ */
+export interface ToolbarItemOptions {
+  name: string;
+  /**
+   * 항목 종류. 기본 항목이 아니면 default 'button'
+   *
+   * button : 버튼, search : 검색어 칸(이전 · 다음 · 위치 표시 포함), divider : 구분선, spacer : 남는 폭을 채우는 빈 칸(뒤의 항목을 오른쪽으로 민다)
+   */
+  type?: 'button' | 'search' | 'divider' | 'spacer';
+  /**
+   * 툴팁. className 과 label 이 없으면 버튼 글자로도 쓴다.
+   */
+  title?: string;
+  /**
+   * 버튼 글자 (아이콘 옆에 표시)
+   */
+  label?: string;
+  /**
+   * 버튼 아이콘 class
+   */
+  className?: string;
+  /**
+   * 검색어 칸의 placeholder (type 'search')
+   */
+  placeholder?: string;
+  click?: (info: ToolbarClickInfo) => void;
+}
+
+export type ToolbarItem = string | ToolbarItemOptions;
+
+/**
+ * toolbar 옵션
+ */
+export interface ToolbarOptions {
+  /**
+   * 사용 여부 default false
+   */
+  enabled?: boolean;
+  /**
+   * 항목 목록 default ['search', 'expandAll', 'collapseAll']
+   */
+  items?: ToolbarItem[];
 }
 
 /**
@@ -95,6 +154,14 @@ export interface Options {
   buttonViewMode?: 'always' | 'hover' | 'none';
 
   /**
+   * tree 위쪽의 도구 모음 (검색 · 전체 펼치기 · 전체 접기 · 사용자 버튼). true 면 기본 항목으로 표시한다.
+   *
+   * 켜면 tree 영역이 toolbar(.dt-toolbar)와 스크롤 영역(.dt-body)으로 나뉜다.
+   * 스크롤 위치는 tree 영역이 아니라 tree.getScrollElement() 에서 읽고 바꾼다.
+   */
+  toolbar?: boolean | ToolbarOptions;
+
+  /**
    * tree item key
    *
    * @type {{
@@ -115,7 +182,12 @@ export interface Options {
   openDepth: number;
   click: OptionCallback | undefined; // click callback
   dblclick: OptionCallback | undefined; // double click callback
-  getIcon: OptionCallback | undefined; // node icon class
+  /**
+   * node 의 아이콘 class 를 돌려주는 함수. `(node) => string`
+   * 문자열을 돌려주면 item 의 icon 보다 먼저 쓰고, 값을 돌려주지 않으면 item 의 icon → 기본 아이콘(폴더 · 파일) 순서로 정한다.
+   * node 를 그릴 때와 node 정보 · 자식 목록이 바뀔 때 호출한다. (열고 닫을 때는 호출하지 않는다. 열린 상태의 그림은 CSS 의 li.dt-open 으로 구분한다)
+   */
+  getIcon?: OptionCallback;
   selectNode: OptionCallback | undefined; // node 선택시 이벤트
   focusNode: OptionCallback | undefined; // node focus 이벤트
 }

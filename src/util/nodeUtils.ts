@@ -1,7 +1,7 @@
 import type { Options } from '@t/Options';
 import type { TreeNode } from '@t/TreeNode';
 import type { Tree } from '@/Tree';
-import { isBlank } from '@daracl/core';
+import { isBlank, isFunction, isString } from '@daracl/core';
 
 /**
  * data-dt-id 속성 선택자.
@@ -121,13 +121,15 @@ export default {
   },
 
   /**
-   * 아이콘
+   * 아이콘 class. getIcon 옵션이 돌려준 값 → item 의 icon → 기본 아이콘(폴더 · 파일) 순서로 정한다.
    *
    * @param node {TreeNode} tree node
+   * @param iconFn {Function} getIcon 옵션. 문자열이 아니거나 빈 값을 돌려주면 쓰지 않는다.
    * @returns {string} icon
    */
-  getIcon(node: TreeNode): string {
-    const icon = node.icon;
+  getIcon(node: TreeNode, iconFn?: Options['getIcon']): string {
+    const customIcon = isFunction(iconFn) ? iconFn(node) : undefined;
+    const icon = isString(customIcon) && !isBlank(customIcon) ? customIcon.trim() : node.icon;
 
     if (isBlank(icon)) {
       return this.isFolder(node) ? 'dt-folder' : 'dt-file';

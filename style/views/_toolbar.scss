@@ -1,0 +1,180 @@
+@use '@daracl/ui-style/themes' as themes;
+
+// 아이콘 그림. mask 로 넣어 글자 색(currentColor)을 따른다.
+@mixin maskIcon($path) {
+  $svg: 'data:image/svg+xml;utf8,<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="#{$path}" fill="none" stroke="black" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  -webkit-mask-image: url($svg);
+  mask-image: url($svg);
+}
+
+// toolbar (toolbar 옵션) : tree 영역을 toolbar 와 스크롤 영역(.dt-body)으로 나눈다.
+@mixin toolbar {
+  &.dt-has-toolbar {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  // 스크롤 영역. 위치 선(.dt-drop-helper) · 키 입력 요소의 기준이다.
+  > .dt-body {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+
+    // 가상 화면 : 줄을 바꿔 그릴 때 브라우저가 스크롤 위치를 보정하지 않게 한다.
+    &:has(> .dt-virtual) {
+      overflow-anchor: none;
+    }
+  }
+
+  > .dt-toolbar {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 6px;
+    border-bottom: 1px solid themes.themed(border-color);
+    background: themes.themed(panel-header-bg);
+    white-space: nowrap;
+  }
+
+  .dt-toolbar-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 16px;
+    height: 24px;
+    margin: 0;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 5px;
+    color: themes.themed(muted-color);
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    line-height: 24px;
+    cursor: pointer;
+    transition: color 0.12s ease-out, background-color 0.12s ease-out;
+
+    &:hover:not(:disabled) {
+      color: themes.themed(font-hover-color);
+      background: themes.themed(button-hover-bg);
+    }
+
+    &:focus-visible {
+      outline: 2px solid themes.themed(selected-border-color);
+      outline-offset: -2px;
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    > i {
+      display: inline-block;
+      flex: none;
+      min-width: 16px;
+      height: 16px;
+      line-height: 16px;
+      font-style: normal;
+      text-align: center;
+    }
+  }
+
+  // 기본 아이콘
+  .dt-toolbar-icon {
+    width: 16px;
+    background-color: currentColor;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-size: 16px 16px;
+    mask-size: 16px 16px;
+  }
+
+  .dt-toolbar-icon-expand {
+    @include maskIcon('M4.5 6 8 2.5 11.5 6M4.5 10 8 13.5 11.5 10');
+  }
+
+  .dt-toolbar-icon-collapse {
+    @include maskIcon('M4.5 2.5 8 6 11.5 2.5M4.5 13.5 8 10 11.5 13.5');
+  }
+
+  .dt-toolbar-icon-prev {
+    @include maskIcon('M4 10 8 6 12 10');
+  }
+
+  .dt-toolbar-icon-next {
+    @include maskIcon('M4 6 8 10 12 6');
+  }
+
+  // 검색어 칸 · 위치 · 이전 · 다음을 한 상자로 묶는다. 남는 폭을 차지한다.
+  .dt-toolbar-search {
+    display: inline-flex;
+    flex: 1 1 120px;
+    align-items: center;
+    min-width: 0;
+    height: 24px;
+    padding: 0 2px 0 0;
+    border: 1px solid themes.themed(input-border-color);
+    border-radius: 6px;
+    background: themes.themed(input-bg);
+
+    &:focus-within {
+      border-color: themes.themed(selected-border-color);
+    }
+
+    .dt-toolbar-button {
+      height: 20px;
+      padding: 0 1px;
+      line-height: 20px;
+    }
+  }
+
+  .dt-toolbar-input {
+    flex: 1 1 auto;
+    width: 40px;
+    min-width: 0;
+    height: 22px;
+    margin: 0;
+    padding: 0 6px;
+    border: 0;
+    outline: none;
+    color: themes.themed(input-color);
+    background: transparent;
+    font: inherit;
+    font-size: 13px;
+    line-height: 22px;
+  }
+
+  .dt-toolbar-count {
+    flex: none;
+    padding: 0 4px;
+    color: themes.themed(muted-color);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  .dt-toolbar-divider {
+    flex: none;
+    width: 1px;
+    height: 16px;
+    margin: 0 4px;
+    background: themes.themed(border-color);
+  }
+
+  .dt-toolbar-spacer {
+    flex: 1 1 0;
+  }
+}

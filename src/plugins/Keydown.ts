@@ -49,8 +49,10 @@ export class Keydown {
   }
 
   initEvt() {
+    // 스크롤 영역에서 받는다. (toolbar 의 검색어 칸에서 누른 키는 처리하지 않는다)
     eventOff(this.tree.getContainerElement(), 'keydown');
-    eventOn(this.tree.getContainerElement(), 'keydown', (e: any) => {
+    eventOff(this.tree.getScrollElement(), 'keydown');
+    eventOn(this.tree.getScrollElement(), 'keydown', (e: any) => {
       // node 이름을 편집하는 input 의 키 입력은 처리하지 않는다. (Delete 로 node 가 삭제되거나 방향키가 막히지 않게 한다)
       if (isInputField((e.target as HTMLElement)?.tagName ?? '')) return;
 
@@ -196,7 +198,7 @@ export class Keydown {
   private getPageSize(focusNode: TreeNode): number {
     const nodeElement = nodeUtils.nodeIdToNodeElement(this.tree.getRootElement(), focusNode.id) as HTMLElement | null;
     const rowHeight = nodeElement?.offsetHeight ?? 0;
-    const viewHeight = this.tree.getContainerElement().clientHeight;
+    const viewHeight = this.tree.getScrollElement().clientHeight;
 
     if (rowHeight < 1 || viewHeight < 1) return DEFAULT_PAGE_SIZE;
 

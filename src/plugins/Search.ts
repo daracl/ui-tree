@@ -11,6 +11,18 @@ import { objectMerge } from '@/util/utils';
 const SEARCH_DEFAULT_OPTIONS = {};
 
 /**
+ * searchNext · searchPrev 결과
+ */
+export interface SearchMoveResult {
+  /** 옮겨 간 node */
+  item: TreeNode;
+  /** 결과 안에서의 위치 (0 부터) */
+  index: number;
+  /** 결과 수 */
+  total: number;
+}
+
+/**
  * keydown event
  *
  * @export
@@ -20,6 +32,15 @@ const SEARCH_DEFAULT_OPTIONS = {};
 export class Search {
   private tree;
   private opts: SearchOptions;
+
+  /** 마지막 검색 결과 (화면 순서) */
+  private results: TreeNode[] = [];
+
+  /** 현재 결과의 위치. 결과가 없으면 -1 */
+  private currentIndex = -1;
+
+  /** 마지막 검색어. 검색한 적이 없으면 null */
+  private searchText: string | null = null;
 
   constructor(tree: Tree) {
     this.tree = tree;
@@ -63,11 +84,75 @@ export class Search {
         mainTree.openNode(node.id);
       }
       view.setHighlightNodes(searchResult);
+      // 첫 결과가 현재 결과다.
+      view.setHighlightCurrent(searchResult[0] ?? null);
     });
+
+    // 돌려준 배열을 앱이 바꿔도 영향이 없게 복사해 둔다.
+    this.results = [...searchResult];
+    this.searchText = searchText ?? '';
+    this.currentIndex = searchResult.length > 0 ? 0 : -1;
 
     searchResult[0]?.focus();
 
     return searchResult;
+  }
+
+  /**
+   * 마지막 검색 결과에서 다음(step 1) · 이전(step -1) 결과로 옮긴다. 끝에서는 반대쪽 끝으로 돌아간다.
+   * 검색 뒤에 삭제된 node 는 건너뛴다.
+   *
+   * @returns 옮겨 간 결과. 결과가 없으면 null
+   */
+  public move(step: 1 | -1): SearchMoveResult | null {
+    const mainTree = this.tree;
+    const allNode = mainTree.config.allNode;
+    const isAlive = (node: TreeNode) => allNode[node.id] === node;
+
+    const current = this.results[this.currentIndex];
+    // 지금 위치보다 앞에 남아 있는 결과 수
+    const aliveBefore = this.results.slice(0, Math.max(this.currentIndex, 0)).filter(isAlive).length;
+
+    this.results = this.results.filter(isAlive);
+    const total = this.results.length;
+
+    if (total < 1) {
+      this.currentIndex = -1;
+      mainTree.view.setHighlightCurrent(null);
+      return null;
+    }
+
+    let index: number;
+    if (current && isAlive(current)) {
+      index = (aliveBefore + step + total) % total;
+    } else {
+      // 현재 결과가 삭제되었으면 그 자리의 앞 · 뒤 결과로 간다.
+      index = step > 0 ? aliveBefore % total : (aliveBefore - 1 + total) % total;
+    }
+
+    const node = this.results[index];
+    this.currentIndex = index;
+
+    const view = mainTree.view;
+    view.batch(() => {
+      // 사용자가 상위 node 를 닫았으면 다시 연다.
+      const parentNode = allNode[node.pid];
+      if (parentNode && parentNode !== node && !parentNode.isOpen) {
+        mainTree.openNode(parentNode.id);
+      }
+      view.setHighlightCurrent(node);
+    });
+
+    node.focus();
+
+    return { item: node, index, total };
+  }
+
+  /**
+   * 마지막 검색 상태 (검색어 · 현재 위치 · 결과 수). toolbar 가 표시할 때 쓴다.
+   */
+  public getState(): { text: string | null; index: number; total: number } {
+    return { text: this.searchText, index: this.currentIndex, total: this.results.length };
   }
 
   private defaultSearch(mainTree: Tree, searchText: string, startNode: TreeNode) {

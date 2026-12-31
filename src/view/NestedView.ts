@@ -22,6 +22,12 @@ export class NestedView extends BaseView {
   // node 의 li element. li 를 만들 때 넣고, 화면에서 빠진 element 는 getNodeElement 에서 걸러 낸다.
   private readonly elements = new WeakMap<TreeNode, HTMLElement>();
 
+  /** 검색 강조 node. 닫혀 있다가 나중에 그려지는 node 에도 표시하려고 기억한다. */
+  private highlightNodes = new Set<TreeNode>();
+
+  /** 검색 결과 가운데 현재 결과 */
+  private highlightCurrent: TreeNode | null = null;
+
   // ---------------------------------------------------------------- node element
 
   public getNodeElement(node: TreeNode): Element | null {
@@ -155,6 +161,10 @@ export class NestedView extends BaseView {
   private createNodeTree(node: TreeNode, paddingLeft: number): HTMLElement {
     const liElement = this.tree.getNodeRenderer().createNodeElement(node, `padding-left:${paddingLeft}px`, node.isOpen);
     this.elements.set(node, liElement);
+
+    if (this.highlightNodes.has(node)) {
+      addClass(liElement.firstElementChild, node === this.highlightCurrent ? 'dt-highlight dt-highlight-current' : 'dt-highlight');
+    }
 
     if (node.isOpen && node.getChildLength() > 0) {
       const ulElement = this.createChildNodeElement();
@@ -294,7 +304,7 @@ export class NestedView extends BaseView {
         this.render(node.id);
       }
     }
-    const containerElement = this.containerElement;
+    const containerElement = this.scrollElement;
     if (nodeElement && containerElement) {
       // 펼쳐진 뒤의 높이로 스크롤 위치를 계산해야 하므로 애니메이션이 끝난 뒤에 맞춘다.
       const childElement = isSlide ? (nodeElement.querySelector(':scope>.dt-children') as HTMLElement | null) : null;
@@ -497,7 +507,7 @@ export class NestedView extends BaseView {
    * node element 가 보이도록 스크롤한다.
    */
   private scrollToElement(nodeElement: Element) {
-    const mainElement = this.containerElement;
+    const mainElement = this.scrollElement;
 
     // Defer measurements to rAF to avoid forcing layout synchronously
     requestAnimationFrame(() => {
@@ -624,10 +634,22 @@ export class NestedView extends BaseView {
   // ---------------------------------------------------------------- 검색
 
   public setHighlightNodes(nodes: TreeNode[]) {
-    removeClass(this.rootElement.querySelectorAll('.dt-node.dt-highlight'), 'dt-highlight');
+    removeClass(this.rootElement.querySelectorAll('.dt-node.dt-highlight'), 'dt-highlight dt-highlight-current');
+
+    this.highlightNodes = new Set(nodes);
+    this.highlightCurrent = null;
 
     for (const node of nodes) {
       addClass(this.getNodeContentElement(node), 'dt-highlight');
+    }
+  }
+
+  public setHighlightCurrent(node: TreeNode | null) {
+    removeClass(this.rootElement.querySelectorAll('.dt-node.dt-highlight-current'), 'dt-highlight-current');
+
+    this.highlightCurrent = node;
+    if (node) {
+      addClass(this.getNodeContentElement(node), 'dt-highlight-current');
     }
   }
 }

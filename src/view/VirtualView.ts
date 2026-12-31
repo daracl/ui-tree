@@ -111,12 +111,12 @@ export class VirtualView extends BaseView {
     this.rootElement.after(this.spacerElement);
 
     // 같은 영역에 tree 를 다시 만들 때 이전 tree 의 이벤트를 지운다.
-    eventOff(this.containerElement, 'scroll.virtual');
-    eventOn(this.containerElement, 'scroll.virtual', () => this.onScroll());
+    eventOff(this.scrollElement, 'scroll.virtual');
+    eventOn(this.scrollElement, 'scroll.virtual', () => this.onScroll());
 
     if (typeof ResizeObserver === 'function') {
       this.resizeObserver = new ResizeObserver(() => this.onScroll());
-      this.resizeObserver.observe(this.containerElement);
+      this.resizeObserver.observe(this.scrollElement);
     }
   }
 
@@ -224,7 +224,7 @@ export class VirtualView extends BaseView {
   }
 
   private getMetrics(count: number): ScrollMetrics {
-    const container = this.containerElement;
+    const container = this.scrollElement;
     const rowHeight = this.rowHeight;
 
     const viewHeight = container.clientHeight > 0 ? container.clientHeight : DEFAULT_VIEW_ROWS * rowHeight;
@@ -255,7 +255,7 @@ export class VirtualView extends BaseView {
     const viewItems = this.tree.config.dataManager.getViewItems();
     const count = viewItems.length;
     const rowHeight = this.rowHeight;
-    const container = this.containerElement;
+    const container = this.scrollElement;
     let metrics = this.getMetrics(count);
 
     // 스크롤 위치를 비율로 환산하는 큰 tree 는 줄 수가 바뀌면 비율도 바뀌어, 같은 스크롤 위치가 다른 줄을 가리킨다.
@@ -460,6 +460,7 @@ export class VirtualView extends BaseView {
     classList.toggle('dt-selected', config.dataManager.isSelectedNode(node));
     classList.toggle('dt-focus', config.focusNode === node);
     classList.toggle('dt-highlight', config.dataManager.isHighlightNode(node));
+    classList.toggle('dt-highlight-current', config.dataManager.getHighlightCurrent() === node);
 
     if (config.isCheckbox) {
       const checkClassList = nodeElement.querySelector('.dt-checkbox')?.classList;
@@ -714,6 +715,11 @@ export class VirtualView extends BaseView {
     this.refreshState();
   }
 
+  public setHighlightCurrent(node: TreeNode | null) {
+    this.tree.config.dataManager.setHighlightCurrent(node);
+    this.refreshState();
+  }
+
   // ---------------------------------------------------------------- 스크롤
 
   /**
@@ -794,7 +800,7 @@ export class VirtualView extends BaseView {
    */
   private setRealTop(realTop: number) {
     const metrics = this.getMetrics(this.tree.config.dataManager.getViewItemCount());
-    const container = this.containerElement;
+    const container = this.scrollElement;
 
     // 소수 위치는 브라우저가 읽을 때 반올림해 줄이 어긋나므로 정수로 옮기고, 남는 차이는 줄 위치로 맞춘다.
     container.scrollTop = Math.round(realTop / metrics.scale + this.getContentTop());
@@ -808,7 +814,7 @@ export class VirtualView extends BaseView {
    * 도중에 사용자가 스크롤하면 멈춘다.
    */
   private smoothScroll(fromTop: number, toTop: number) {
-    const container = this.containerElement;
+    const container = this.scrollElement;
     const duration = Math.min(SCROLL_MAX_DURATION, SCROLL_MIN_DURATION + Math.abs(toTop - fromTop) * SCROLL_DURATION_PER_PX);
     let startTime = -1;
     let lastScrollTop = container.scrollTop;
@@ -843,7 +849,7 @@ export class VirtualView extends BaseView {
   }
 
   public destroy() {
-    eventOff(this.containerElement, 'scroll.virtual');
+    eventOff(this.scrollElement, 'scroll.virtual');
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
 

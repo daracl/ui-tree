@@ -261,3 +261,81 @@ test.describe('검색', () => {
     await expect(tree.row('src-components-tree')).toHaveClass(/dt-highlight/);
   });
 });
+
+test.describe('검색 결과 이동', () => {
+  const position = (tree: TreePage) => tree.page.locator('#position');
+  const current = (tree: TreePage) => tree.page.locator('#tree .dt-node.dt-highlight-current');
+  const currentId = (tree: TreePage) => current(tree).evaluate((el) => el.parentElement!.getAttribute('data-dt-id'));
+
+  test.beforeEach(async ({ tree }) => {
+    await tree.open('search');
+    // "ts" : Button.ts · Dialog.ts · Tree.ts · dateUtils.ts · stringUtils.ts · index.ts
+    await tree.action('search');
+  });
+
+  test('다음 · 이전으로 옮기고 현재 결과와 위치를 표시한다', async ({ tree }) => {
+    await expect(position(tree)).toHaveText('1 / 6');
+    await expect(current(tree)).toHaveCount(1);
+    expect(await currentId(tree)).toBe('src-components-button');
+
+    await tree.action('searchNext');
+    await expect(position(tree)).toHaveText('2 / 6');
+    expect(await currentId(tree)).toBe('src-components-dialog');
+    await expect(tree.row('src-components-dialog')).toHaveClass(/dt-focus/);
+    // 다른 결과의 강조는 그대로다.
+    await expect(tree.page.locator('#tree .dt-highlight')).toHaveCount(6);
+    await expect(tree.log).toContainText('searchNext src-components-dialog (2 / 6)');
+
+    // 현재 결과는 배경색으로 구분된다.
+    const background = (id: string) => tree.title(id).evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(await background('src-components-dialog')).not.toBe(await background('src-components-tree'));
+
+    await tree.action('searchPrev');
+    await expect(position(tree)).toHaveText('1 / 6');
+    // 첫 결과에서 이전 → 마지막 결과
+    await tree.action('searchPrev');
+    await expect(position(tree)).toHaveText('6 / 6');
+    expect(await currentId(tree)).toBe('src-index');
+    // 마지막 결과에서 다음 → 첫 결과
+    await tree.action('searchNext');
+    await expect(position(tree)).toHaveText('1 / 6');
+    expect(await currentId(tree)).toBe('src-components-button');
+  });
+
+  test('결과가 들어 있는 폴더를 닫아도 다시 열고 옮긴다', async ({ tree }) => {
+    await tree.expander('src-utils').click();
+    await expect(tree.li('src-utils')).not.toHaveClass(/dt-open/);
+
+    for (let i = 0; i < 3; i++) await tree.action('searchNext');
+
+    await expect(position(tree)).toHaveText('4 / 6');
+    await expect(tree.li('src-utils')).toHaveClass(/dt-open/);
+    await expect(tree.row('src-utils-date')).toBeVisible();
+    await expect(tree.row('src-utils-date')).toHaveClass(/dt-highlight-current/);
+  });
+
+  test('검색어 칸에서 Enter 는 다음, Shift + Enter 는 이전이다', async ({ tree }) => {
+    const input = tree.page.locator('#searchText');
+
+    await input.press('Enter');
+    await expect(position(tree)).toHaveText('2 / 6');
+    await input.press('Shift+Enter');
+    await expect(position(tree)).toHaveText('1 / 6');
+
+    // 검색어를 바꾸면 새로 검색한다.
+    await input.fill('문서');
+    await input.press('Enter');
+    await expect(position(tree)).toHaveText('1 / 2');
+    expect(await currentId(tree)).toBe('docs');
+  });
+
+  test('결과가 없으면 0 / 0 이고 옮기지 않는다', async ({ tree }) => {
+    await tree.page.fill('#searchText', '없는 이름');
+    await tree.action('search');
+    await expect(position(tree)).toHaveText('0 / 0');
+
+    await tree.action('searchNext');
+    await expect(tree.log).toContainText('searchNext 결과 없음');
+    await expect(current(tree)).toHaveCount(0);
+  });
+});

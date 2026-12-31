@@ -33,6 +33,9 @@ export class TreeDataManager {
 
   private readonly highlightNodes = new Set<TreeNode>();
 
+  /** 검색 결과 가운데 현재 결과 */
+  private highlightCurrent: TreeNode | null = null;
+
   constructor(tree: Tree) {
     this.tree = tree;
   }
@@ -233,7 +236,19 @@ export class TreeDataManager {
 
   public setHighlightNodes(nodes: TreeNode[]) {
     this.highlightNodes.clear();
+    this.highlightCurrent = null;
     for (const node of nodes) this.highlightNodes.add(node);
+  }
+
+  /**
+   * 검색 결과 가운데 현재 결과를 정한다. null 이면 지운다.
+   */
+  public setHighlightCurrent(node: TreeNode | null) {
+    this.highlightCurrent = node;
+  }
+
+  public getHighlightCurrent(): TreeNode | null {
+    return this.highlightCurrent;
   }
 
   public isHighlighted(id: NodeId): boolean {
@@ -377,6 +392,8 @@ export class TreeDataManager {
         if (isRemoved(node)) nodes.delete(node);
       }
     }
+
+    if (this.highlightCurrent && isRemoved(this.highlightCurrent)) this.highlightCurrent = null;
 
     const config = this.tree.config;
     if (config.focusNode && isRemoved(config.focusNode)) config.focusNode = null;

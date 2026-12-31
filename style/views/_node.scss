@@ -39,6 +39,12 @@
       }
     }
 
+    // 검색 결과 가운데 현재 결과 (searchNext · searchPrev 로 옮겨 온 node)
+    &.dt-highlight-current .dt-node-title {
+      background-color: color-mix(in srgb, themes.themed(search-match-color) 16%, transparent);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, themes.themed(search-match-color) 55%, transparent);
+    }
+
     .dt-node-title {
       cursor: pointer;
       display: inline-flex;

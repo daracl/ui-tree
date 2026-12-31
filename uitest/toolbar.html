@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>toolbar (검색 · 접기 · 펼치기 · 버튼)</title>
+    <link rel="stylesheet" href="./asset/examples.css" />
+    <style>
+      /* 사용자 버튼의 아이콘 : 항목의 className 이 버튼 안의 i 에 붙는다. */
+      .daracl-tree .dt-toolbar-button > i.icon-reload::before {
+        content: '\21BB';
+      }
+      .daracl-tree .dt-toolbar-button > i.icon-plus::before {
+        content: '\FF0B';
+      }
+      .daracl-tree .dt-toolbar-button > i.icon-star::before {
+        content: '\2605';
+      }
+    </style>
+  </head>
+  <body class="example-page">
+    <header class="page-header">
+      <div>
+        <a href="./index.html">DaraTree / UI 테스트</a>
+        <h1>toolbar (검색 · 접기 · 펼치기 · 버튼)</h1>
+      </div>
+    </header>
+    <section class="example-content" aria-label="예제 미리보기">
+      <p>toolbar 옵션을 켜면 tree 위에 검색어 칸과 전체 펼치기 · 접기 버튼이 나옵니다. 항목은 이름(기본 항목)이나 객체(사용자 버튼)로 넣습니다.</p>
+      <ul class="check-list">
+        <li>검색어 칸에서 Enter 는 검색, 같은 검색어로 다시 Enter 는 다음 결과, Shift + Enter 는 이전 결과다.</li>
+        <li>검색하면 "현재 / 전체" 가 나오고 ∧ ∨ 버튼으로 결과를 옮긴다. 결과가 없으면 "0 / 0" 이고 버튼이 꺼진다.</li>
+        <li>Esc 를 누르거나 검색어를 모두 지우면 강조와 위치 표시가 없어진다.</li>
+        <li>펼치기 · 접기 버튼은 전체 node 를 열고 닫는다.</li>
+        <li>tree 를 스크롤해도 toolbar 는 위에 그대로 있다. (스크롤 막대가 toolbar 아래에서 시작한다)</li>
+        <li>검색어 칸에 글자를 넣는 동안 tree 의 키 동작(방향키 · Delete · space)이 일어나지 않는다.</li>
+        <li>node 를 누른 뒤 방향키 · Home · End · PageDown 이 그대로 동작하고, toolbar 의 버튼을 눌러도 키 입력 위치가 유지된다.</li>
+        <li>가운데(가상 화면) : 기본 항목의 툴팁을 바꾸고, 구분선 · 빈 칸(오른쪽 정렬) · 글자가 있는 사용자 버튼을 넣었다.</li>
+        <li>"버튼 추가" 는 tree.setToolbarItems() 로 왼쪽 tree 에 버튼을 하나씩 더한다. 폭이 모자라면 다음 줄로 넘어간다. 입력하던 검색어는 유지된다.</li>
+        <li>drag 로 node 를 옮길 때 위치 선이 node 줄에 맞게 나온다.</li>
+      </ul>
+      <div class="example-toolbar">
+        <button type="button" data-action="addButton">버튼 추가</button>
+        <button type="button" data-action="resetButton">처음 항목으로</button>
+        <button type="button" data-action="apiSearch">tree.search('ts') 직접 호출</button>
+      </div>
+      <div class="example-layout cols-3">
+        <div>
+          <h2>기본 화면 (toolbar: true + 사용자 버튼)</h2>
+          <div id="tree" class="tree-view"></div>
+        </div>
+        <div>
+          <h2>가상 화면 (virtual: true, 2,000개)</h2>
+          <div id="tree2" class="tree-view"></div>
+        </div>
+        <div>
+          <h2>로그</h2>
+          <pre id="log" class="log-view" role="log"></pre>
+        </div>
+      </div>
+    </section>
+    <script type="module">
+      import '@daracl/ui-style/theme-vars.css';
+    </script>
+    <script type="module" src="/src/index.ts"></script>
+    <script src="./data/treeData.js"></script>
+    <script src="./asset/common.js"></script>
+    <script src="./asset/pages/toolbar.js"></script>
+  </body>
+</html>

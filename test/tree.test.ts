@@ -880,3 +880,198 @@ describe('다시 그리는 범위 (node 수가 많아도 느려지지 않게 한
     expect(li(tree, 'a1').querySelector('.dt-node')!.classList.contains('dt-selected')).toBe(true);
   });
 });
+
+describe('아이콘', () => {
+  const iconClass = (tree: any, id: string) =>
+    tree.getRootElement().querySelector(`[data-dt-id="${id}"]>.dt-node .dt-node-title>.dt-icon`)!.className;
+  const ICON_ITEMS = () => [
+    { id: 'a', pid: '', text: 'A' },
+    { id: 'a1', pid: 'a', text: 'A1.ts', icon: 'icon-item' },
+    { id: 'a2', pid: 'a', text: 'A2', icon: 'icon-item' },
+    { id: 'b', pid: '', text: 'B' },
+  ];
+
+  for (const virtual of [false, true]) {
+    describe(virtual ? '가상 화면' : '기본 화면', () => {
+      it('getIcon → item 의 icon → 기본 아이콘 순서로 정한다', () => {
+        const tree = createTree({ virtual, getIcon: (node: any) => (node.text.endsWith('.ts') ? 'icon-fn' : undefined) }, ICON_ITEMS());
+
+        expect(iconClass(tree, 'a1')).toBe('dt-icon icon-fn');
+        expect(iconClass(tree, 'a2')).toBe('dt-icon icon-item');
+        expect(iconClass(tree, 'a')).toBe('dt-icon dt-folder');
+        expect(iconClass(tree, 'b')).toBe('dt-icon dt-file');
+      });
+
+      it('getIcon 이 문자열이 아니거나 빈 값을 돌려주면 쓰지 않는다', () => {
+        const values: Record<string, any> = { a: '', a1: 123, a2: '  ', b: null };
+        const tree = createTree({ virtual, getIcon: (node: any) => values[node.id] }, ICON_ITEMS());
+
+        expect(iconClass(tree, 'a')).toBe('dt-icon dt-folder');
+        expect(iconClass(tree, 'a1')).toBe('dt-icon icon-item');
+        expect(iconClass(tree, 'a2')).toBe('dt-icon icon-item');
+        expect(iconClass(tree, 'b')).toBe('dt-icon dt-file');
+      });
+
+      it('node 정보나 자식 목록이 바뀌면 아이콘을 다시 정한다 (이전 class 가 남지 않는다)', () => {
+        const tree = createTree(
+          { virtual, getIcon: (node: any) => (node.text.endsWith('.ts') ? 'icon-fn' : node.childNodes.length > 1 ? 'icon-many' : undefined) },
+          ICON_ITEMS(),
+        );
+        expect(iconClass(tree, 'a')).toBe('dt-icon icon-many');
+
+        // 이름이 바뀌면 다시 정한다.
+        const a1 = tree.getNodeInfo('a1');
+        a1.text = 'A1';
+        tree.changeNodeInfo(a1);
+        expect(iconClass(tree, 'a1')).toBe('dt-icon icon-item');
+
+        // 자식이 줄면 기본 아이콘으로 돌아간다.
+        tree.remove('a2');
+        expect(iconClass(tree, 'a')).toBe('dt-icon dt-folder');
+
+        // 자식이 생기면 파일 → 폴더
+        tree.addNode({ id: 'b1', pid: 'b', text: 'B1' });
+        expect(iconClass(tree, 'b')).toBe('dt-icon dt-folder');
+      });
+
+      it('class 로만 쓰인다 (HTML 로 해석하지 않는다)', () => {
+        const tree = createTree({ virtual, getIcon: () => 'x" onmouseover="alert(1)' }, ICON_ITEMS());
+
+        expect(iconClass(tree, 'b')).toBe('dt-icon x" onmouseover="alert(1)');
+        expect(tree.getRootElement().querySelector('[onmouseover]')).toBeNull();
+      });
+    });
+  }
+});
+
+describe('검색 결과 이동 (searchNext · searchPrev)', () => {
+  const nodeClass = (tree: any, id: string) =>
+    (tree.getRootElement().querySelector(`[data-dt-id="${id}"]>.dt-node`) as HTMLElement | null)?.className ?? null;
+  const currentIds = (tree: any) =>
+    Array.from(tree.getRootElement().querySelectorAll('.dt-node.dt-highlight-current')).map((el: any) =>
+      el.parentElement.getAttribute('data-dt-id'));
+  const moved = (result: any) => (result ? `${result.item.id} ${result.index}/${result.total}` : null);
+
+  for (const virtual of [false, true]) {
+    describe(virtual ? '가상 화면' : '기본 화면', () => {
+      const create = (options: any = {}) => createTree({ virtual, plugins: { search: {} }, ...options });
+
+      it('검색하면 첫 결과가 현재 결과다', () => {
+        const tree = create();
+        const result = tree.search('1');
+
+        expect(result.map((node: any) => node.id)).toEqual(['a1', 'b1']);
+        expect(currentIds(tree)).toEqual(['a1']);
+        expect(nodeClass(tree, 'b1')).toContain('dt-highlight');
+        expect(nodeClass(tree, 'b1')).not.toContain('dt-highlight-current');
+      });
+
+      it('다음 · 이전으로 옮기고 끝에서는 반대쪽 끝으로 돌아간다', () => {
+        const tree = create();
+        tree.search('a'); // a, a1, a2, a3
+
+        expect(moved(tree.searchNext())).toBe('a1 1/4');
+        expect(currentIds(tree)).toEqual(['a1']);
+        expect(nodeClass(tree, 'a1')).toContain('dt-focus');
+        expect(nodeClass(tree, 'a')).not.toContain('dt-focus');
+
+        expect(moved(tree.searchNext())).toBe('a2 2/4');
+        expect(moved(tree.searchNext())).toBe('a3 3/4');
+        // 마지막 → 처음
+        expect(moved(tree.searchNext())).toBe('a 0/4');
+        // 처음 → 마지막
+        expect(moved(tree.searchPrev())).toBe('a3 3/4');
+        expect(moved(tree.searchPrev())).toBe('a2 2/4');
+        expect(currentIds(tree)).toEqual(['a2']);
+        // 다른 결과의 강조는 그대로다.
+        expect(nodeClass(tree, 'a')).toContain('dt-highlight');
+      });
+
+      it('검색하지 않았거나 결과가 없으면 null 을 돌려준다', () => {
+        const tree = create();
+        expect(tree.searchNext()).toBeNull();
+        expect(tree.searchPrev()).toBeNull();
+
+        tree.search('없는 이름');
+        expect(tree.searchNext()).toBeNull();
+        expect(currentIds(tree)).toEqual([]);
+      });
+
+      it('결과가 하나면 그 결과에 머문다', () => {
+        const tree = create();
+        tree.search('c');
+
+        expect(moved(tree.searchNext())).toBe('c 0/1');
+        expect(moved(tree.searchPrev())).toBe('c 0/1');
+        expect(currentIds(tree)).toEqual(['c']);
+      });
+
+      it('상위 node 가 닫혀 있으면 열고 옮긴다', () => {
+        const tree = create();
+        tree.search('1'); // a1, b1
+        tree.closeNode('b');
+        expect(tree.getNodeInfo('b').isOpen).toBe(false);
+
+        expect(moved(tree.searchNext())).toBe('b1 1/2');
+        expect(tree.getNodeInfo('b').isOpen).toBe(true);
+        expect(nodeClass(tree, 'b1')).toContain('dt-highlight-current');
+        expect(nodeClass(tree, 'b1')).toContain('dt-focus');
+      });
+
+      it('검색 뒤에 삭제된 node 는 건너뛴다', () => {
+        const tree = create();
+        tree.search('a'); // a, a1, a2, a3
+
+        // 다음 결과를 지운다.
+        tree.remove('a1');
+        expect(moved(tree.searchNext())).toBe('a2 1/3');
+
+        // 현재 결과를 지우면 그 자리의 다음 · 이전 결과로 간다.
+        tree.remove('a2');
+        expect(moved(tree.searchNext())).toBe('a3 1/2');
+        tree.remove('a3');
+        expect(moved(tree.searchPrev())).toBe('a 0/1');
+
+        // 모두 지우면 null
+        tree.remove('a');
+        expect(tree.searchNext()).toBeNull();
+        expect(currentIds(tree)).toEqual([]);
+      });
+
+      it('닫았다가 다시 그려도 강조와 현재 결과 표시가 남는다', () => {
+        const tree = create();
+        tree.search('1'); // a1, b1
+        tree.searchNext(); // b1
+
+        tree.closeNode('b');
+        tree.addNode({ id: 'b9', pid: 'b', text: 'B9' });
+        tree.allClose();
+        tree.allOpen();
+
+        expect(nodeClass(tree, 'a1')).toContain('dt-highlight');
+        expect(nodeClass(tree, 'b1')).toContain('dt-highlight');
+        expect(currentIds(tree)).toEqual(['b1']);
+      });
+
+      it('다시 검색하면 현재 결과를 새 검색의 첫 결과로 바꾼다', () => {
+        const tree = create();
+        tree.search('a');
+        tree.searchNext();
+        tree.searchNext();
+
+        tree.search('b'); // b, b1, b2
+        expect(currentIds(tree)).toEqual(['b']);
+        expect(nodeClass(tree, 'a2')).not.toContain('dt-highlight');
+        expect(moved(tree.searchNext())).toBe('b1 1/3');
+      });
+
+      it('돌려받은 배열을 바꿔도 이동에는 영향이 없다', () => {
+        const tree = create();
+        const result = tree.search('1');
+        result.length = 0;
+
+        expect(moved(tree.searchNext())).toBe('b1 1/2');
+      });
+    });
+  }
+});

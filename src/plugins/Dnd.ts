@@ -434,7 +434,7 @@ export class Dnd {
    * 대상 node 의 위치(문서 기준)와 node 정보를 기억한다.
    */
   private measureOverElement(el: HTMLElement) {
-    const containerElement = this.tree.getContainerElement();
+    const containerElement = this.tree.getScrollElement();
     const elementTop = el.getBoundingClientRect().top;
 
     // 위치 선(tree 영역 안의 absolute)을 둘 자리. 가상 화면은 줄의 offsetParent 가 tree 영역이 아니므로 화면 좌표로 계산한다.
@@ -466,7 +466,7 @@ export class Dnd {
     const helperLine = document.createElement('hr');
     addAttr(helperLine, { class: 'dt-drop-helper', style: '' });
 
-    this.tree.getContainerElement().appendChild(helperLine);
+    this.tree.getScrollElement().appendChild(helperLine);
     this.helperLine = helperLine;
   }
 
@@ -607,7 +607,7 @@ export class Dnd {
     const point = this.lastPoint;
     if (!point) return null;
 
-    const containerElement = this.tree.getContainerElement();
+    const containerElement = this.tree.getScrollElement();
     const rect = containerElement.getBoundingClientRect();
     const viewHeight = window.innerHeight;
 

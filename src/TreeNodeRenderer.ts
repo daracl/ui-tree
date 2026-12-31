@@ -180,7 +180,7 @@ export class TreeNodeRenderer {
     // node icon
     if (this.enableIcon) {
       const icon = document.createElement('i');
-      icon.className = `dt-icon ${nodeUtils.getIcon(node)}`;
+      icon.className = `dt-icon ${nodeUtils.getIcon(node, this.tree.options.getIcon)}`;
       nodeTitleElement.appendChild(icon);
     }
 

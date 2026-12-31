@@ -50,7 +50,8 @@ export function expanderClick(treeContext: Tree, el: Element | string | NodeList
  * @param {Tree} treeContext
  */
 export function focusEvent(treeContext: Tree) {
-  const containerElement = treeContext.getContainerElement();
+  // 스크롤 영역(toolbar 를 쓰면 .dt-body)을 기준으로 한다. toolbar 로 focus 가 옮겨 가면 tree 밖으로 나간 것으로 본다.
+  const containerElement = treeContext.getScrollElement();
   const rootElement = treeContext.getRootElement();
 
   // 같은 영역에 tree 를 다시 만들 때 이전 tree 의 이벤트를 지운다.
@@ -89,6 +90,7 @@ export function focusEvent(treeContext: Tree) {
  */
 export function focusEventOff(treeContext: Tree) {
   eventOff(treeContext.getContainerElement(), 'mousedown.focus mouseup.focus focusout.focus');
+  eventOff(treeContext.getScrollElement(), 'mousedown.focus mouseup.focus focusout.focus');
 }
 
 /**

@@ -123,6 +123,9 @@ export interface TreeView {
 
   // ------------------------------------------------ 검색
 
-  /** 검색 강조 node 를 바꾼다. */
+  /** 검색 강조 node 를 바꾼다. 현재 결과 표시는 지운다. */
   setHighlightNodes: (nodes: TreeNode[]) => void;
+
+  /** 검색 결과 가운데 현재 결과(다음 · 이전으로 옮겨 온 node)를 표시한다. null 이면 지운다. */
+  setHighlightCurrent: (node: TreeNode | null) => void;
 }

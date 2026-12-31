@@ -3,6 +3,7 @@
 @use './wholerow';
 @use './dnd';
 @use './virtual';
+@use './toolbar';
 
 @mixin all {
   @include children.children;
@@ -11,4 +12,5 @@
   @include dnd.dragNode;
   @include dnd.dropHelper;
   @include virtual.virtual;
+  @include toolbar.toolbar;
 }

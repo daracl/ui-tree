@@ -455,3 +455,72 @@ test.describe('접고 펼칠 때의 스크롤', () => {
     await expect(page.locator('#tree .dt-closing-row')).toHaveCount(0);
   });
 });
+
+test('검색 결과를 다음 · 이전으로 옮기면 화면 밖의 결과도 그려서 보여 준다', async ({ tree }) => {
+  const { page } = tree;
+  const move = (name: 'searchNext' | 'searchPrev') =>
+    page.evaluate((method) => {
+      const result = (window as any).Daracl.tree.instance('#tree')[method]();
+      return result ? { id: String(result.item.id), index: result.index, total: result.total } : null;
+    }, name);
+  const current = page.locator('#tree .dt-node.dt-highlight-current');
+
+  // "49999" 가 들어 있는 node 를 찾는다. 결과는 화면 순서(위에서 아래)다.
+  const ids = await page.evaluate(() =>
+    (window as any).Daracl.tree.instance('#tree').search('49999').map((node: any) => String(node.id)));
+  expect(ids.length).toBeGreaterThan(5);
+  await expect(current).toHaveCount(1);
+  await expect(tree.row(ids[0])).toHaveClass(/dt-highlight-current/);
+
+  const next = (await move('searchNext'))!;
+  expect(next).toEqual({ id: ids[1], index: 1, total: ids.length });
+  await expectInView(tree.row(ids[1]));
+  await expect(tree.row(ids[1])).toHaveClass(/dt-highlight-current/);
+  await expect(tree.row(ids[1])).toHaveClass(/dt-focus/);
+  await expect(current).toHaveCount(1);
+
+  // 첫 결과에서 이전으로 → 마지막 결과 (멀리 떨어진 줄)
+  await move('searchPrev');
+  const last = (await move('searchPrev'))!;
+  expect(last).toEqual({ id: ids[ids.length - 1], index: ids.length - 1, total: ids.length });
+  await expectInView(tree.row(last.id));
+  await expect(tree.row(last.id)).toHaveClass(/dt-highlight-current/);
+  expect(await rowCount(tree)).toBeLessThan(60);
+
+  // 다음 → 첫 결과로 돌아온다.
+  const first = (await move('searchNext'))!;
+  expect(first).toMatchObject({ id: ids[0], index: 0 });
+  await expectInView(tree.row(ids[0]));
+});
+
+test('예제의 다음 · 이전 버튼으로 검색 결과를 옮기고 위치를 표시한다', async ({ tree }) => {
+  const position = tree.page.locator('#position');
+  const current = tree.page.locator('#tree .dt-node.dt-highlight-current');
+  await expect(position).toHaveText('-');
+
+  // 검색하기 전에는 옮길 결과가 없다.
+  await tree.action('searchNext');
+  await expect(tree.log).toContainText('searchNext 결과 없음');
+  await expect(position).toHaveText('0 / 0');
+
+  await tree.action('search');
+  await expect(position).toHaveText('1 / 15');
+  await expect(current).toHaveCount(1);
+
+  await tree.action('searchNext');
+  await expect(position).toHaveText('2 / 15');
+  await expect(current).toHaveCount(1);
+  await expectInView(current);
+  await expect(current).toHaveClass(/dt-focus/);
+
+  // 첫 결과에서 이전 → 마지막 결과
+  await tree.action('searchPrev');
+  await tree.action('searchPrev');
+  await expect(position).toHaveText('15 / 15');
+  await expectInView(current);
+  await expect(tree.log).toContainText('(15 / 15)');
+
+  // node 수를 바꿔 새로 만들면 표시를 지운다.
+  await tree.page.selectOption('#count', '10000');
+  await expect(position).toHaveText('-');
+});

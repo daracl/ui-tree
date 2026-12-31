@@ -1,6 +1,7 @@
 import type { ConfigInfo } from '@t/ConfigInfo';
-import type { NodeButton, Options } from '@t/Options';
+import type { NodeButton, Options, ToolbarItem } from '@t/Options';
 import type { TreeNode } from '@t/TreeNode';
+import type { SearchMoveResult } from './plugins/Search';
 import type { TreeView } from './view/TreeView';
 import { addAttr, hasProperty, isArray, isBlank, isNumeric, isUndefined, uuid } from '@daracl/core';
 import { CHECK_STATE, DEFAULT_ROOT_NODE_ID } from './constants';
@@ -16,6 +17,7 @@ import { TreeNodeRenderer } from './TreeNodeRenderer';
 import nodeUtils from './util/nodeUtils';
 import { objectMerge } from './util/utils';
 import { createView } from './view/createView';
+import { isToolbarEnabled, Toolbar } from './view/toolbar/Toolbar';
 
 declare const APP_VERSION: string;
 
@@ -85,6 +87,12 @@ export class Tree {
 
   private rootElement: HTMLElement;
 
+  // 스크롤 영역. toolbar 를 쓰면 tree 영역 안의 .dt-body, 아니면 tree 영역 자신이다.
+  private scrollElement: HTMLElement;
+
+  // 위쪽 도구 모음 (toolbar 옵션). 쓰지 않으면 없다.
+  private toolbar?: Toolbar;
+
   // 키 입력을 받는 화면에 보이지 않는 요소. tree 를 누르면 focus 를 이 요소로 모은다.
   private focusTargetElement: HTMLElement;
 
@@ -148,7 +156,21 @@ export class Tree {
       tabindex: '-1',
     });
 
-    containerElement.append(rootElement);
+    // toolbar 를 쓰면 tree 영역을 toolbar 와 스크롤 영역(.dt-body)으로 나눈다. (toolbar 가 node 와 함께 스크롤되지 않게)
+    const isToolbar = isToolbarEnabled(this.options);
+    containerElement.classList.toggle('dt-has-toolbar', isToolbar);
+    let scrollElement = containerElement;
+    let toolbarElement: HTMLElement | null = null;
+    if (isToolbar) {
+      toolbarElement = document.createElement('div');
+      toolbarElement.className = 'dt-toolbar';
+      scrollElement = document.createElement('div');
+      scrollElement.className = 'dt-body';
+      containerElement.append(toolbarElement, scrollElement);
+    }
+    this.scrollElement = scrollElement;
+
+    scrollElement.append(rootElement);
     this.rootElement = rootElement;
 
     const focusTargetElement = document.createElement('div');
@@ -162,6 +184,10 @@ export class Tree {
     this.treeNodeRenderer = new TreeNodeRenderer(this, this.options);
 
     this.view = createView(this);
+
+    if (toolbarElement) {
+      this.toolbar = new Toolbar(this, toolbarElement);
+    }
 
     this.init();
 
@@ -178,6 +204,16 @@ export class Tree {
    */
   public getContainerElement() {
     return this.containerElement;
+  }
+
+  /**
+   * 스크롤 영역. toolbar 를 쓰면 tree 영역 안의 `.dt-body`, 쓰지 않으면 tree 영역(container)이다.
+   * 스크롤 위치(scrollTop)를 읽거나 바꿀 때는 이 element 를 쓴다.
+   *
+   * @returns scroll element
+   */
+  public getScrollElement() {
+    return this.scrollElement;
   }
 
   /**
@@ -751,14 +787,50 @@ export class Tree {
    * @param {?(string|number)} [id] node id 가 있을 경우 하위 노드 검색
    */
   public search(searchText: string, id?: string | number) {
-    return this.config.search.search(searchText, id);
+    const result = this.config.search.search(searchText, id);
+    this.toolbar?.refresh();
+    return result;
+  }
+
+  /**
+   * 마지막 검색 결과에서 다음 결과로 옮긴다. 마지막 결과에서는 첫 결과로 돌아간다.
+   * 옮겨 간 node 는 focus 되고(화면 밖이면 스크롤) 현재 결과로 표시된다(dt-highlight-current).
+   *
+   * @returns {{ item, index, total }} 옮겨 간 node · 위치(0 부터) · 결과 수. 결과가 없으면 null
+   */
+  public searchNext(): SearchMoveResult | null {
+    const result = this.config.search.move(1);
+    this.toolbar?.refresh();
+    return result;
+  }
+
+  /**
+   * 마지막 검색 결과에서 이전 결과로 옮긴다. 첫 결과에서는 마지막 결과로 돌아간다.
+   *
+   * @returns {{ item, index, total }} 옮겨 간 node · 위치(0 부터) · 결과 수. 결과가 없으면 null
+   */
+  public searchPrev(): SearchMoveResult | null {
+    const result = this.config.search.move(-1);
+    this.toolbar?.refresh();
+    return result;
+  }
+
+  /**
+   * toolbar 의 항목을 바꾼다. (toolbar 옵션을 켠 경우에만 동작한다)
+   *
+   * @param items 항목 목록. 기본 항목은 이름('search' · 'expandAll' · 'collapseAll' · 'divider' · 'spacer'), 버튼은 객체로 넣는다.
+   */
+  public setToolbarItems(items: ToolbarItem[]) {
+    this.toolbar?.setItems(items);
   }
 
   public destroy = () => {
     // drag 표시는 document.body 에 있어 컨테이너를 비워도 남으므로 플러그인이 지운다.
     this.config.dnd?.destroy();
     this.view.destroy();
+    this.toolbar?.destroy();
     focusEventOff(this);
+    this.containerElement.classList.remove('dt-has-toolbar');
     addAttr(this.rootElement, { class: this.orginStyleClass, style: this.orginStyle });
     this.initContainerElement();
 
